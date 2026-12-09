@@ -1,16 +1,1172 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AK Kitchen</title>
-</head>
-<body>
-  <header>
-    <h1>AK Kitchen</h1>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AK &amp; Co. Kitchen</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="AK & Co. Kitchen - a family meal planner: pick how many times to cook each breakfast, lunch, snack and dinner this week, or auto-generate a 7-day plan from a short questionnaire, and watch a combined grocery list build itself below, grouped into produce, protein &amp; dairy, and pantry with exact quantities. Looks like a recipe index box paired with a running shopping list.">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjYzE0NDJjIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjZGM5YTFmIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3QgeD0iMiIgeT0iMiIgd2lkdGg9IjYwIiBoZWlnaHQ9IjYwIiByeD0iMTYiIGZpbGw9InVybCgjZykiLz48ZyBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj48ZWxsaXBzZSBjeD0iMzIiIGN5PSIzNCIgcng9IjE4IiByeT0iNiIvPjxwYXRoIGQ9Ik0xNCAzNCBRMTQgNDggMzIgNDggUTUwIDQ4IDUwIDM0Ii8+PHBhdGggZD0iTTI0IDIwIFEyMCAxNiAyNCAxMiIgb3BhY2l0eT0iLjkiLz48cGF0aCBkPSJNMzIgMjAgUTI4IDE2IDMyIDEyIiBvcGFjaXR5PSIuOSIvPjxwYXRoIGQ9Ik00MCAyMCBRMzYgMTYgNDAgMTIiIG9wYWNpdHk9Ii45Ii8+PC9nPjwvc3ZnPg==">
+<style>
+  /*
+    Layout: a sticky tab bar over four dish-card grids (one per meal type), each card a
+    kitchen index-card with an icon, name and a stepper; a grocery list panel sits pinned
+    at the page bottom and recomputes live as steppers change.
+  */
+  :root{
+    --bg:#fbf1e3; --surface:#fffaf0; --surface-2:#f4e2c6;
+    --fg:#3a2416; --fg-muted:#8a7058; --border:#e8d3ad;
+    --accent:#c1442c; --accent-fg:#ffffff; --saffron:#dc9a1f;
+    --display:'Space Grotesk',system-ui,sans-serif; --body:'Inter',system-ui,sans-serif;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#201610; --surface:#2b1f16; --surface-2:#372a1e;
+      --fg:#f5e8d6; --fg-muted:#c2a88c; --border:#4a3a28;
+      --accent:#e8694a; --accent-fg:#1c1008; --saffron:#f0b429;
+      color-scheme:dark;
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#201610; --surface:#2b1f16; --surface-2:#372a1e;
+    --fg:#f5e8d6; --fg-muted:#c2a88c; --border:#4a3a28;
+    --accent:#e8694a; --accent-fg:#1c1008; --saffron:#f0b429;
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box}
+  body{
+    background:var(--bg); color:var(--fg); font-family:var(--body);
+    padding-left:max(16px, env(safe-area-inset-left,0px));
+    padding-right:max(16px, env(safe-area-inset-right,0px));
+  }
+  body::before{
+    content:""; position:fixed; inset:0 0 auto; height:env(safe-area-inset-top,0px);
+    z-index:10; background:var(--surface);
+  }
+  h1,h2,h3,.display{font-family:var(--display); text-wrap:balance}
+  .wrap{max-width:860px; margin:0 auto; padding-block:1.25rem 7rem}
+  header.top{
+    position:sticky; top:env(safe-area-inset-top,0px); z-index:9;
+    background:var(--surface); border-bottom:1px solid var(--border);
+    margin-inline:-16px; padding-inline:max(16px, env(safe-area-inset-left,0px)) max(16px, env(safe-area-inset-right,0px));
+    padding-block:.85rem .6rem;
+  }
+  header.top h1{font-size:1.15rem; margin:0; letter-spacing:-.01em}
+  .brand{display:flex; align-items:center; gap:.65rem; margin-bottom:.75rem}
+  .brand .logo{flex:none; border-radius:16px; box-shadow:0 2px 8px -2px rgba(0,0,0,.25)}
+  .brand-text{min-width:0}
+  .brand-text .motto{margin:.1rem 0 0; font-size:.78rem; color:var(--fg-muted); font-weight:500; font-style:italic}
+  .tabs{display:flex; gap:.4rem; overflow-x:auto; scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .servings-row{display:flex; align-items:center; justify-content:space-between; gap:.5rem; margin-bottom:.6rem}
+  .servings-label{font-size:.78rem; text-transform:uppercase; letter-spacing:.05em; color:var(--fg-muted); font-weight:600}
+  .servings-controls{display:flex; align-items:center; gap:.5rem}
+  .servings-controls button{
+    width:1.9rem; height:1.9rem; border-radius:8px; border:1px solid var(--border);
+    background:var(--surface-2); color:var(--fg); font-size:1rem; line-height:1; cursor:pointer;
+  }
+  .servings-controls button:active{background:var(--accent); color:var(--accent-fg)}
+  .serv-count{min-width:1.4rem; text-align:center; font-variant-numeric:tabular-nums; font-weight:700; font-family:var(--display)}
+  .serv-suffix{font-size:.8rem; color:var(--fg-muted)}
+  .tab{
+    flex:0 0 auto; font-family:var(--body); font-weight:600; font-size:.85rem;
+    color:var(--fg-muted); background:var(--surface-2); border:1px solid var(--border);
+    border-radius:999px; padding:.4rem .85rem; cursor:pointer; white-space:nowrap;
+  }
+  .tab[aria-selected="true"]{background:var(--accent); color:var(--accent-fg); border-color:transparent}
+  section.meal{display:none; margin-top:1.1rem}
+  section.meal.active{display:block}
+  .meal h2{font-size:1.3rem; margin:0 0 .2rem}
+  .meal p.sub{color:var(--fg-muted); margin:0 0 1rem; font-size:.9rem}
+  .grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:.75rem}
+  .card{
+    background:var(--surface); border:1px solid var(--border); border-radius:14px;
+    padding:.9rem; display:flex; flex-direction:column; gap:.6rem; min-width:0;
+  }
+  .card .head{display:flex; align-items:center; gap:.6rem}
+  .card .icon{
+    font-size:1.5rem; width:2.4rem; height:2.4rem; display:flex; align-items:center;
+    justify-content:center; background:var(--surface-2); border-radius:10px; flex:none;
+  }
+  .card .name{font-weight:600; font-size:.92rem; line-height:1.25}
+  .stepper{display:flex; align-items:center; justify-content:space-between; gap:.5rem; margin-top:auto}
+  .stepper .label{font-size:.72rem; color:var(--fg-muted); text-transform:uppercase; letter-spacing:.04em}
+  .stepper .controls{display:flex; align-items:center; gap:.5rem}
+  .stepper button{
+    width:1.9rem; height:1.9rem; border-radius:8px; border:1px solid var(--border);
+    background:var(--surface-2); color:var(--fg); font-size:1rem; line-height:1; cursor:pointer;
+  }
+  .stepper button:active{background:var(--accent); color:var(--accent-fg)}
+  .stepper .count{
+    min-width:1.6rem; text-align:center; font-variant-numeric:tabular-nums; font-weight:700;
+  }
+  .card.selected{border-color:var(--accent)}
+  .card.selected .count{color:var(--accent)}
+  .recipe-toggle{
+    margin-top:.1rem; align-self:flex-start; background:none; border:none; color:var(--accent);
+    font-family:var(--body); font-weight:600; font-size:.78rem; cursor:pointer; padding:0;
+    display:inline-flex; align-items:center; gap:.3rem;
+  }
+  .recipe-toggle .chev{display:inline-block; transition:transform .2s; font-size:.65rem}
+  .card.expanded .recipe-toggle .chev{transform:rotate(180deg)}
+  .detail{display:none; margin-top:.5rem; padding-top:.5rem; border-top:1px dashed var(--border)}
+  .card.expanded .detail{display:block}
+  .detail h5{margin:.5rem 0 .3rem; font-size:.68rem; text-transform:uppercase; letter-spacing:.05em; color:var(--fg-muted)}
+  .detail h5:first-child{margin-top:0}
+  .ing-list{display:grid; gap:.55rem}
+  .ing-row{display:flex; flex-direction:column; gap:.15rem}
+  .ing-main{display:flex; align-items:center; justify-content:space-between; gap:.5rem; font-size:.82rem}
+  .ing-input{display:flex; align-items:center; gap:.3rem}
+  .ing-input input{
+    width:3.6rem; text-align:right; font-variant-numeric:tabular-nums; border:1px solid var(--border);
+    border-radius:6px; background:var(--surface-2); color:var(--fg); padding:.15rem .35rem; font-size:.82rem;
+  }
+  .ing-unit{color:var(--fg-muted); font-size:.78rem; min-width:2.2rem}
+  .ing-total{color:var(--accent); font-size:.74rem; font-weight:600}
+  .steps{margin:0; padding-left:1.1rem; display:grid; gap:.35rem; font-size:.82rem; color:var(--fg)}
+  .more-toggle{
+    margin-top:.7rem; background:var(--surface-2); border:1px solid var(--border); border-radius:8px;
+    color:var(--fg); font-family:var(--body); font-weight:600; font-size:.76rem; cursor:pointer;
+    padding:.35rem .6rem; display:inline-flex; align-items:center; gap:.3rem;
+  }
+  .more-toggle .chev{display:inline-block; transition:transform .2s; font-size:.65rem}
+  .more-toggle.open .chev{transform:rotate(180deg)}
+  .more-detail{
+    display:none; margin:.5rem 0 0; font-size:.8rem; line-height:1.5; color:var(--fg-muted);
+  }
+  .more-detail.open{display:block}
+
+  .grocery{
+    position:fixed; left:0; right:0; bottom:0; z-index:8;
+    background:var(--surface); border-top:1px solid var(--border);
+    padding:.75rem max(16px, env(safe-area-inset-right,0px)) calc(.75rem + env(safe-area-inset-bottom,0px)) max(16px, env(safe-area-inset-left,0px));
+    box-shadow:0 -6px 20px -10px rgba(0,0,0,.25);
+  }
+  .grocery .bar{display:flex; align-items:center; justify-content:space-between; gap:.75rem; cursor:pointer}
+  .grocery .bar .count-badge{
+    background:var(--accent); color:var(--accent-fg); border-radius:999px; font-weight:700;
+    font-size:.75rem; padding:.15rem .55rem; margin-left:.4rem;
+  }
+  .grocery .bar strong{font-family:var(--display); font-size:1rem}
+  .grocery .chevron{transition:transform .2s; color:var(--fg-muted)}
+  .grocery.open .chevron{transform:rotate(180deg)}
+  .grocery .panel{max-height:0; overflow:hidden; transition:max-height .25s ease}
+  .grocery.open .panel{max-height:60vh; overflow-y:auto}
+  .glist{padding-top:.75rem; display:grid; gap:1rem}
+  .glist h4{margin:0 0 .4rem; font-size:.78rem; text-transform:uppercase; letter-spacing:.05em; color:var(--fg-muted)}
+  .glist ul{list-style:none; margin:0; padding:0; display:grid; gap:.3rem}
+  .glist li{
+    display:flex; justify-content:space-between; gap:.75rem; font-size:.9rem;
+    padding:.35rem 0; border-bottom:1px dashed var(--border);
+  }
+  .glist li span.qty{font-variant-numeric:tabular-nums; color:var(--fg-muted); white-space:nowrap}
+  .empty{color:var(--fg-muted); font-size:.9rem; padding:.5rem 0}
+  .actions{display:flex; gap:.5rem; margin-top:.85rem; flex-wrap:wrap}
+  .actions button{
+    font-family:var(--body); font-weight:600; font-size:.85rem; border-radius:10px;
+    border:1px solid var(--border); background:var(--surface-2); color:var(--fg);
+    padding:.5rem .9rem; cursor:pointer;
+  }
+  .actions button.primary{background:var(--accent); color:var(--accent-fg); border-color:transparent}
+
+  .week-summary-row{
+    display:flex; align-items:center; justify-content:space-between; gap:.75rem; margin-bottom:1rem;
+    background:var(--surface-2); border:1px solid var(--border); border-radius:12px; padding:.75rem .9rem;
+  }
+  .week-summary-text{font-size:.85rem; line-height:1.4}
+  .week-summary-text strong{font-family:var(--display); font-size:.95rem}
+  .week-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:.75rem; margin-bottom:1rem}
+  .week-day{background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:.8rem}
+  .week-day h3{margin:0 0 .5rem; font-size:1rem}
+  .week-slots{list-style:none; margin:0; padding:0; display:grid; gap:.4rem}
+  .week-slots li{display:flex; flex-direction:column; gap:.05rem; font-size:.84rem; padding-bottom:.4rem; border-bottom:1px dashed var(--border)}
+  .week-slots li:last-child{border-bottom:none; padding-bottom:0}
+  .slot-tag{font-size:.68rem; text-transform:uppercase; letter-spacing:.05em; color:var(--fg-muted); font-weight:600}
+  .slot-dish{font-weight:500}
+  .week-actions{display:flex; gap:.5rem; flex-wrap:wrap; margin-bottom:1.2rem}
+  .week-form{background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:1rem; display:grid; gap:.4rem}
+  .week-form h5{margin:.4rem 0 .2rem; font-size:.7rem; text-transform:uppercase; letter-spacing:.05em; color:var(--fg-muted)}
+  .week-form h5:first-child{margin-top:0}
+  .choice-row{display:flex; gap:.5rem; flex-wrap:wrap; margin-bottom:.3rem}
+  .choice-pill{
+    font-family:var(--body); font-weight:600; font-size:.82rem; color:var(--fg);
+    background:var(--surface-2); border:1px solid var(--border); border-radius:999px;
+    padding:.4rem .85rem; cursor:pointer;
+  }
+  .choice-pill.active{background:var(--accent); color:var(--accent-fg); border-color:transparent}
+  .week-note{font-size:.78rem; color:var(--fg-muted); margin:.3rem 0 0}
+  .week-form button.primary{
+    font-family:var(--body); font-weight:600; font-size:.85rem; border-radius:10px; border:1px solid transparent;
+    background:var(--accent); color:var(--accent-fg); padding:.6rem 1rem; cursor:pointer; margin-top:.3rem; justify-self:start;
+  }
+
+  .toast{
+    position:fixed; left:50%; bottom:5.5rem; transform:translate(-50%,10px); opacity:0;
+    background:var(--fg); color:var(--bg); padding:.5rem .9rem; border-radius:8px; font-size:.85rem;
+    transition:opacity .2s, transform .2s; pointer-events:none; z-index:20;
+  }
+  .toast.show{opacity:1; transform:translate(-50%,0)}
+  @media (max-width:480px){
+    .grid{grid-template-columns:1fr}
+    .week-grid{grid-template-columns:1fr}
+    .brand .logo{width:34px; height:34px}
+    .brand-text h1{font-size:1.02rem}
+    .brand-text .motto{font-size:.72rem}
+    .servings-label{display:none}
+  }
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 64 64" width="42" height="42" role="img" aria-label="AK &amp; Co. Kitchen logo">
+        <defs>
+          <linearGradient id="brandGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" style="stop-color:var(--accent)"/>
+            <stop offset="1" style="stop-color:var(--saffron)"/>
+          </linearGradient>
+        </defs>
+        <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#brandGrad)"/>
+        <g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round">
+          <ellipse cx="32" cy="34" rx="18" ry="6"/>
+          <path d="M14 34 Q14 48 32 48 Q50 48 50 34"/>
+          <path d="M24 20 Q20 16 24 12" opacity=".9"/>
+          <path d="M32 20 Q28 16 32 12" opacity=".9"/>
+          <path d="M40 20 Q36 16 40 12" opacity=".9"/>
+        </g>
+      </svg>
+      <div class="brand-text">
+        <h1>AK &amp; Co. Kitchen</h1>
+        <p class="motto">Less thinking, more eating.</p>
+      </div>
+    </div>
+    <div class="servings-row">
+      <span class="servings-label">Servings</span>
+      <div class="servings-controls">
+        <button id="servMinus" type="button" aria-label="Fewer people">−</button>
+        <span class="serv-count" id="servCount">2</span>
+        <button id="servPlus" type="button" aria-label="More people">+</button>
+        <span class="serv-suffix">people</span>
+      </div>
+    </div>
+    <div class="tabs" role="tablist"></div>
   </header>
-  <main>
-    <p>Welcome to AK Kitchen.</p>
-  </main>
+  <main id="sections"></main>
+</div>
+
+<div class="grocery" id="grocery">
+  <div class="bar" id="groceryBar">
+    <strong>Grocery list<span class="count-badge" id="dishCount">0 dishes</span></strong>
+    <span class="chevron">▲</span>
+  </div>
+  <div class="panel">
+    <div class="glist" id="glist"></div>
+    <div class="actions">
+      <button class="primary" id="copyBtn" type="button">Copy list</button>
+      <button id="clearBtn" type="button">Clear all to zero</button>
+      <button id="resetBtn" type="button">Reset to starter week</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast">Copied</div>
+
+<script>
+(function(){
+  var CAT = { produce:'Produce', pd:'Protein & dairy', pantry:'Pantry' };
+  var ING_CAT = {
+    'Mixed berries':CAT.produce,'Spinach':CAT.produce,'Avocado':CAT.produce,'Banana':CAT.produce,
+    'Bell pepper':CAT.produce,'Cucumber':CAT.produce,'Tomato':CAT.produce,'Red onion':CAT.produce,
+    'Onion':CAT.produce,'Carrot':CAT.produce,'Lettuce':CAT.produce,'Garlic':CAT.produce,'Ginger':CAT.produce,
+    'Lime':CAT.produce,'Kale':CAT.produce,'Celery':CAT.produce,'Broccoli':CAT.produce,'Sweet potato':CAT.produce,
+    'Asparagus':CAT.produce,'Parsley':CAT.produce,'Mixed greens':CAT.produce,'Mixed vegetables':CAT.produce,
+    'Green beans':CAT.produce,'Apple':CAT.produce,'Lemon':CAT.produce,
+    'Cottage cheese':CAT.pd,'Eggs':CAT.pd,'Feta cheese':CAT.pd,'Milk':CAT.pd,'Protein powder':CAT.pd,
+    'Cooked chicken breast':CAT.pd,'Chicken thighs':CAT.pd,'Ground turkey':CAT.pd,'Salmon fillets':CAT.pd,
+    'Cod fillets':CAT.pd,'Steak':CAT.pd,'Chicken breast or firm tofu':CAT.pd,'Canned tuna or salmon':CAT.pd,
+    'Walnuts':CAT.pantry,'Rolled oats':CAT.pantry,'Whole grain bread':CAT.pantry,'Chickpeas (canned)':CAT.pantry,
+    'White beans (canned)':CAT.pantry,'Lentils (canned)':CAT.pantry,'Kidney beans (canned)':CAT.pantry,
+    'Diced tomatoes (canned)':CAT.pantry,'Crushed tomatoes (canned)':CAT.pantry,
+    'Cooked grain (quinoa/rice/farro)':CAT.pantry,'Tahini':CAT.pantry,'Hummus':CAT.pantry,'Almonds':CAT.pantry,
+    'Frozen edamame':CAT.pantry,'Whole-wheat spaghetti':CAT.pantry,'Panko breadcrumbs':CAT.pantry,
+    'Broth':CAT.pantry,'Soy sauce (low-sodium)':CAT.pantry,
+    'Smoked salmon':CAT.pd,'Cream cheese':CAT.pd,'Whole grain bagel thins':CAT.pantry,'Chia seeds':CAT.pantry,
+    'Turkey deli slices':CAT.pd,'Whole wheat tortilla':CAT.pantry,'Cheese slices':CAT.pd,
+    'Whole-grain crackers':CAT.pantry,'Dark chocolate':CAT.pantry,'Pork chops':CAT.pd,
+    'Turkey bacon or lean ham':CAT.pd,'Parmesan':CAT.pd,'Maple syrup':CAT.pantry,
+    'Baba ganoush or tzatziki':CAT.pantry,'Pickles':CAT.pantry,
+    'Potato':CAT.produce,'Cabbage':CAT.produce,'Cherry tomatoes':CAT.produce,
+    'Black beans (canned)':CAT.pantry,'Baked tortilla chips':CAT.pantry,'Whole grain pita':CAT.pantry
+  };
+
+  var MEALS = [
+    { key:'breakfast', label:'Breakfast', sub:'Under 15 minutes each.', dishes:[
+      { id:'br-cottage', icon:'🥣', name:'Cottage cheese & berry bowl', ing:[
+        {n:'Cottage cheese',u:'g',a:400},{n:'Mixed berries',u:'g',a:150},{n:'Walnuts',u:'g',a:30}],
+        steps:['Spoon the cottage cheese into a bowl.','Top with the berries and walnuts.','Finish with a dash of cinnamon.'],
+        detail:'This is assembly, not cooking, so the only variable is freshness: use good full-fat or low-fat cottage cheese (small curd blends more smoothly if you dislike the texture). Toast the walnuts in a dry pan for 2 minutes first if you have time - it makes a real difference to the flavor. Fresh berries work best, but frozen (thawed briefly) are fine and cheaper off-season.', tags:['vegetarian'] },
+      { id:'br-eggs', icon:'🍳', name:'Veggie scrambled eggs', ing:[
+        {n:'Eggs',u:'count',a:5},{n:'Spinach',u:'g',a:60},{n:'Feta cheese',u:'g',a:30}],
+        steps:['Whisk the eggs with a pinch of salt and pepper.','Warm a pan over medium heat and wilt the spinach.','Pour in the eggs and scramble gently.','Crumble the feta on top just before serving.'],
+        detail:"Crack the eggs into a bowl first and whisk with a fork for about 20 seconds until no streaks of white remain - this is what makes scrambled eggs fluffy rather than rubbery. Use a nonstick pan on medium-low heat, not high: eggs cooked too fast turn tough. Add the spinach to the dry pan first and let it wilt for about a minute before pouring in the eggs. Push the eggs gently from the edges to the center with a spatula as they set, and pull the pan off the heat just before they look fully done - residual heat finishes the job and keeps them creamy. Crumble the feta in right at the end so it stays in distinct pieces rather than melting away.", tags:['vegetarian','egg'] },
+      { id:'br-oats', icon:'🥣', name:'Protein overnight oats', ing:[
+        {n:'Rolled oats',u:'g',a:100},{n:'Milk',u:'ml',a:300},{n:'Protein powder',u:'scoop',a:2}],
+        steps:['Stir the oats, milk and protein powder together in a jar.','Add a dash of cinnamon.','Cover and refrigerate overnight.','Stir again before eating, cold or warmed.'],
+        detail:"The ratio that works well is roughly 1 part oats to 3 parts liquid by volume. Stir thoroughly so the protein powder doesn't clump, then taste once chilled - oats mellow out and often need a touch more cinnamon or a few extra berries once cold, since cold food reads as less sweet. These keep well for up to 4 days in sealed jars, so a double batch on Sunday covers most of the week.", tags:['vegetarian'] },
+      { id:'br-toast', icon:'🥑', name:'Avocado & egg toast', ing:[
+        {n:'Whole grain bread',u:'slice',a:2},{n:'Avocado',u:'count',a:2},{n:'Eggs',u:'count',a:2}],
+        steps:['Toast the bread.','Mash the avocado with a squeeze of lemon and chili flakes.','Fry or poach the eggs.','Spread the avocado on the toast and top with the egg.'],
+        detail:'For avocado that mashes smoothly, make sure it gives slightly to gentle pressure at the stem end. Mash it right on the toast with a fork rather than in a separate bowl - less washing up, and it coats the bread more evenly. For the egg, a soft poach (3 minutes in gently simmering water with a splash of vinegar) gives a runny yolk that acts as a sauce; if frying, keep the heat medium so the white sets without turning rubbery underneath.', tags:['vegetarian','egg'] },
+      { id:'br-pancakes', icon:'🥞', name:'Protein pancakes', ing:[
+        {n:'Banana',u:'count',a:2},{n:'Eggs',u:'count',a:4},{n:'Rolled oats',u:'g',a:100}],
+        steps:['Mash the banana in a bowl.','Whisk in the eggs, then stir in the oats until smooth.','Dry-fry small pancakes 2-3 minutes a side.','Flip once bubbles form on the surface.'],
+        detail:"Mash the banana until there are no large lumps, then whisk in the eggs - this is the whole batter, no flour needed beyond the oats. Let it sit for 2-3 minutes before cooking; the oats soften and the batter thickens slightly, which helps the pancakes hold together when flipped. Cook on medium-low in a well-greased nonstick pan: these are more delicate than flour-based pancakes and will tear on high heat. Wait for the edges to look dry and small bubbles to set before flipping.", tags:['vegetarian','egg'] },
+      { id:'br-muffins', icon:'🧁', name:'Veggie egg muffins (batch)', ing:[
+        {n:'Eggs',u:'count',a:6},{n:'Bell pepper',u:'count',a:1},{n:'Spinach',u:'g',a:60}],
+        steps:['Preheat the oven to 180°C (350°F).','Whisk the eggs, then stir in the chopped pepper and spinach.','Pour into a greased muffin tin.','Bake 18-20 minutes until set.'],
+        detail:"Grease the muffin tin well, or use silicone liners, since these eggs stick more than a flour-based batter would. Don't overfill the cups - about three-quarters full gives room to puff without overflowing. They're done when the centers spring back to a light touch rather than jiggling. Let them cool for 5 minutes before removing; they firm up as they cool and come out cleanly. They reheat well from the fridge in 45-60 seconds in the microwave.", tags:['vegetarian','egg'] },
+      { id:'br-chia', icon:'🍮', name:'Chia pudding with berries', ing:[
+        {n:'Chia seeds',u:'g',a:60},{n:'Milk',u:'ml',a:400},{n:'Mixed berries',u:'g',a:100}],
+        steps:['Stir the chia seeds into the milk.','Cover and refrigerate at least 4 hours or overnight.','Stir well and top with the berries before serving.'],
+        detail:'Chia seeds need real time to gel - a minimum of 4 hours, but overnight is more reliable and gives the best pudding-like texture. Stir again after about 10 minutes of soaking to break up any clumps that form early, which prevents a layer of dry seeds settling at the bottom. If it is too thick after chilling, stir in a splash more milk; chia seeds keep absorbing liquid over several days.', tags:['vegetarian'] },
+      { id:'br-salmon', icon:'🥯', name:'Smoked salmon & cream cheese bagel', ing:[
+        {n:'Smoked salmon',u:'g',a:150},{n:'Cream cheese',u:'g',a:60},{n:'Whole grain bagel thins',u:'count',a:2}],
+        steps:['Toast the bagel thins.','Spread with cream cheese.','Layer the smoked salmon on top.'],
+        detail:'No cooking here, so the ingredients carry the dish: use a good-quality smoked salmon rather than the cheapest option, since it is the star flavor. Let the cream cheese sit at room temperature for a few minutes if it is fridge-cold, so it spreads without tearing the bagel thin. A few capers or a squeeze of lemon on top, if you have them, cut through the richness nicely.', tags:['fish'] }
+    ]},
+    { key:'lunch', label:'Lunch', sub:'15-30 minutes, scales for leftovers.', dishes:[
+      { id:'lu-bowl', icon:'🍗', name:'Chicken & chickpea grain bowl', ing:[
+        {n:'Cooked chicken breast',u:'g',a:300},{n:'Chickpeas (canned)',u:'can',a:1},{n:'Cucumber',u:'count',a:1},
+        {n:'Tomato',u:'count',a:1},{n:'Cooked grain (quinoa/rice/farro)',u:'g',a:300},{n:'Tahini',u:'tbsp',a:2}],
+        steps:['Warm the cooked grain and chicken.','Chop the cucumber and tomato.','Combine everything in a bowl.','Drizzle with the tahini sauce.'],
+        detail:'If the chicken and grain are already cooked from a weekend batch, this comes together in the time it takes to warm them. Warm the chicken and grain separately in short microwave bursts rather than together, since they heat at different rates. Chop the cucumber and tomato small enough that each bite picks up some of everything. Thin the tahini with a teaspoon of water or lemon juice if it is too thick to drizzle - straight from the jar it is often stiff.', tags:['chicken'] },
+      { id:'lu-salad', icon:'🐟', name:'Salmon or tuna white bean salad', ing:[
+        {n:'Canned tuna or salmon',u:'can',a:2},{n:'White beans (canned)',u:'can',a:1},{n:'Celery',u:'count',a:2},
+        {n:'Red onion',u:'count',a:0.5},{n:'Lemon',u:'count',a:1}],
+        steps:['Drain the tuna or salmon and the white beans.','Chop the celery and red onion.','Toss everything with olive oil and a squeeze of lemon.','Serve over greens.'],
+        detail:'Drain the canned fish and beans well - excess liquid waters down the dressing. A fork-mash of about a third of the beans against the side of the bowl gives the salad some creaminess without any mayonnaise. Let it sit for 5 minutes after dressing before eating; the onion mellows and the flavors come together.', tags:['fish'] },
+      { id:'lu-wraps', icon:'🥬', name:'Turkey or chicken lettuce wraps', ing:[
+        {n:'Ground turkey',u:'g',a:300},{n:'Lettuce',u:'head',a:1},{n:'Carrot',u:'count',a:1},
+        {n:'Garlic',u:'clove',a:2},{n:'Ginger',u:'knob',a:1},{n:'Lime',u:'count',a:1}],
+        steps:['Saute the turkey or chicken with garlic and ginger until cooked through.','Separate the lettuce into cups.','Spoon the filling into the cups.','Top with shredded carrot and a squeeze of lime.'],
+        detail:'Cook the turkey or chicken over medium-high heat in a splash of oil, breaking it into small pieces as it browns - this takes 6-8 minutes for ground turkey. Add the garlic and ginger in the last minute of cooking so they do not burn and turn bitter. Pick lettuce with sturdy, cup-shaped leaves (iceberg or butter lettuce work better than loose-leaf varieties, which tear). Fill just before eating so the lettuce stays crisp.', tags:['chicken','turkey'] },
+      { id:'lu-soup', icon:'🍲', name:'Quick lentil & vegetable soup', ing:[
+        {n:'Lentils (canned)',u:'can',a:1},{n:'Kale',u:'g',a:100},{n:'Onion',u:'count',a:1},
+        {n:'Carrot',u:'count',a:1},{n:'Celery',u:'count',a:1},{n:'Broth',u:'ml',a:500}],
+        steps:['Saute the onion, carrot and celery until softened.','Add the lentils, broth and kale.','Simmer 10 minutes.','Season with cumin to taste.'],
+        detail:'Soften the onion, carrot and celery for a full 5 minutes over medium heat before adding anything else - this base (a mirepoix) is what gives the soup depth, and rushing it leaves the soup tasting flat. Add the lentils and broth, bring to a simmer rather than a hard boil, and let it go uncovered for 10 minutes so the kale wilts and the flavors concentrate slightly. Taste before serving - canned broth varies a lot in saltiness, so adjust salt and cumin at the end rather than the start.', tags:['vegetarian'] },
+      { id:'lu-med', icon:'🥗', name:'Mediterranean chickpea salad', ing:[
+        {n:'Chickpeas (canned)',u:'can',a:1},{n:'Cucumber',u:'count',a:1},{n:'Tomato',u:'count',a:1},
+        {n:'Red onion',u:'count',a:0.5},{n:'Feta cheese',u:'g',a:50},{n:'Lemon',u:'count',a:1}],
+        steps:['Drain the chickpeas.','Chop the cucumber, tomato and red onion.','Combine with the feta.','Dress with olive oil and lemon.'],
+        detail:'This salad actually improves after 20-30 minutes in the fridge, as the vegetables release a little liquid that mixes with the lemon and olive oil into a light dressing. Dice everything to a similar, small size so each spoonful is balanced. If made ahead for the week, keep the feta separate and add it just before eating so it does not turn mushy.', tags:['vegetarian'] },
+      { id:'lu-chili', icon:'🌶️', name:'Quick turkey chili', ing:[
+        {n:'Ground turkey',u:'g',a:400},{n:'Kidney beans (canned)',u:'can',a:1},
+        {n:'Diced tomatoes (canned)',u:'can',a:1},{n:'Onion',u:'count',a:1}],
+        steps:['Brown the turkey in a pot.','Add the kidney beans, diced tomatoes and onion.','Season with chili powder and cumin.','Simmer 20 minutes, stirring occasionally.'],
+        detail:'Brown the turkey thoroughly before adding anything else - some color on the meat (not just gray) adds real flavor. Do not drain the beans too aggressively; a little of their liquid helps thicken the chili as it simmers. Twenty minutes uncovered lets it reduce to a good consistency; if it looks too thin, keep simmering a few more minutes. This is one of the better dishes to double and freeze in portions.', tags:['turkey'] },
+      { id:'lu-tabbouleh', icon:'🌿', name:'Quinoa tabbouleh with chicken', ing:[
+        {n:'Cooked grain (quinoa/rice/farro)',u:'g',a:300},{n:'Cooked chicken breast',u:'g',a:250},
+        {n:'Parsley',u:'bunch',a:1},{n:'Tomato',u:'count',a:2},{n:'Lemon',u:'count',a:1}],
+        steps:['Fluff the cooked quinoa.','Chop the parsley and tomato finely.','Toss with the chicken and quinoa.','Dress with olive oil and lemon juice.'],
+        detail:'The parsley is meant to be the bulk of this dish, not a garnish - traditional tabbouleh is mostly herbs with grain mixed in, so do not skimp on chopping a generous bunch. Chop it finely with a sharp knife rather than a food processor, which bruises it and turns it watery. Dress it at least 15 minutes before serving so the lemon juice slightly softens the parsley.', tags:['chicken'] },
+      { id:'lu-wrap2', icon:'🌯', name:'Turkey & hummus wrap', ing:[
+        {n:'Turkey deli slices',u:'g',a:200},{n:'Hummus',u:'g',a:100},
+        {n:'Whole wheat tortilla',u:'count',a:2},{n:'Spinach',u:'g',a:40}],
+        steps:['Warm the tortilla.','Spread with hummus.','Layer the turkey and spinach.','Roll tightly and slice in half.'],
+        detail:'Warm the tortilla for about 15 seconds a side in a dry pan or 20 seconds in the microwave wrapped in a damp paper towel - this keeps it pliable so it does not crack when rolled. Spread the hummus all the way to the edges as a kind of glue that holds the wrap together. Roll tightly, starting from the edge closest to you, tucking the sides in partway through, then slice on a diagonal.', tags:['turkey'] }
+    ]},
+    { key:'snack', label:'Snacks', sub:'Grab-and-go, under 5 minutes.', dishes:[
+      { id:'sn-eggs', icon:'🥚', name:'Hard-boiled eggs', ing:[{n:'Eggs',u:'count',a:4}],
+        steps:['Place eggs in a pot and cover with cold water.','Bring to a boil, then cover and remove from heat for 10-12 minutes.','Cool in cold water, then peel.'],
+        detail:'Older eggs peel more easily than very fresh ones, so this is a good use for eggs that have been in the fridge a week or more. Once the water boils, cover, remove from heat, and let them sit 10 minutes for a fully set yolk or 8 minutes for a slightly soft center. Transfer immediately to a bowl of ice water for at least 5 minutes - this stops the cooking and makes peeling far easier.', tags:['vegetarian','egg'] },
+      { id:'sn-cottage', icon:'🥒', name:'Cottage cheese & cucumber', ing:[
+        {n:'Cottage cheese',u:'g',a:200},{n:'Cucumber',u:'count',a:1}],
+        steps:['Spoon the cottage cheese into a bowl.','Slice the cucumber alongside.','Season with black pepper.'],
+        detail:'Cottage cheese takes well to add-ins if you want variety through the week: a drizzle of hot sauce, everything-bagel seasoning, or black pepper and olive oil all work. Keep the cucumber unsalted until just before eating, since salting draws out water and makes it soggy if it sits.', tags:['vegetarian'] },
+      { id:'sn-hummus', icon:'🥕', name:'Hummus & veggie sticks', ing:[
+        {n:'Hummus',u:'g',a:200},{n:'Carrot',u:'count',a:1},{n:'Bell pepper',u:'count',a:1}],
+        steps:['Slice the carrot and bell pepper into sticks.','Serve alongside the hummus for dipping.'],
+        detail:'Cut the carrot and pepper into sticks of a similar length and thickness so they are easy to grab and dip one-handed. Store them in a container with a damp paper towel if prepping ahead - it keeps them from drying out in the fridge for several days.', tags:['vegetarian'] },
+      { id:'sn-almonds', icon:'🍎', name:'Almonds & apple', ing:[
+        {n:'Almonds',u:'g',a:60},{n:'Apple',u:'count',a:2}],
+        steps:['Portion the almonds into a small bowl.','Slice the apple and serve alongside.'],
+        detail:'A plain, no-prep snack - the only thing worth noting is portioning: a small handful of almonds (about 20-25) is a reasonable serving, since it is easy to eat far more absentmindedly straight from a bag.', tags:['vegetarian'] },
+      { id:'sn-smoothie', icon:'🥤', name:'Protein smoothie', ing:[
+        {n:'Milk',u:'ml',a:500},{n:'Banana',u:'count',a:1},{n:'Protein powder',u:'scoop',a:2}],
+        steps:['Add the milk, banana and protein powder to a blender.','Add a few ice cubes.','Blend until smooth.'],
+        detail:'Add the liquid first, then the banana and protein powder, then ice - this order keeps the blender from struggling. Blend in two short bursts rather than one long one if your blender is underpowered, scraping down the sides in between. A frozen banana (peeled and frozen ahead) gives a thicker, colder result than a fresh one plus ice.', tags:['vegetarian'] },
+      { id:'sn-tuna', icon:'🐟', name:'Tuna or cold turkey meatballs', ing:[
+        {n:'Canned tuna or salmon',u:'can',a:1}],
+        steps:['Drain the tuna, or take out the leftover meatballs.','Eat cold or lightly warmed, straight from the fridge.'],
+        detail:'If using leftover turkey meatballs, this is just portioning - a good way to use up extra from spaghetti night. If using tuna, a squeeze of lemon and a little black pepper straight in the tin make it more interesting with almost no effort.', tags:['fish','turkey'] },
+      { id:'sn-edamame', icon:'🫛', name:'Steamed edamame', ing:[
+        {n:'Frozen edamame',u:'g',a:300}],
+        steps:['Microwave the frozen edamame 3 minutes per the package.','Sprinkle with sea salt.'],
+        detail:'Microwave in the pod according to the package, usually 2-3 minutes, then let them sit for a minute before salting - they are very hot straight out and the salt will not stick as well. Eat by squeezing the pod between your teeth to pop the beans out.', tags:['vegetarian'] },
+      { id:'sn-chickpeas', icon:'🫘', name:'Roasted chickpeas', ing:[
+        {n:'Chickpeas (canned)',u:'can',a:1}],
+        steps:['Preheat the oven to 200°C (400°F).','Pat the chickpeas dry and toss with olive oil and paprika.','Roast 20 minutes, shaking the pan halfway, until crisp.'],
+        detail:'Patting the chickpeas completely dry with a towel before roasting is the single biggest factor in how crisp they get - any surface moisture steams them instead of roasting them. Spread them in a single layer with space between each one, and shake the pan halfway through rather than stirring, which can knock off the spice coating. They crisp further as they cool, so do not judge doneness straight out of the oven.', tags:['vegetarian'] },
+      { id:'sn-cheese', icon:'🧈', name:'Whole-grain crackers & cheese', ing:[
+        {n:'Whole-grain crackers',u:'g',a:60},{n:'Cheese slices',u:'g',a:80}],
+        steps:['Arrange the crackers on a plate.','Top with sliced cheese.'],
+        detail:'No real technique here - pick a cheese that slices thin (cheddar, gouda, or a mild swiss) so it layers well on a cracker without overwhelming it.', tags:['vegetarian'] },
+      { id:'sn-trail', icon:'🥜', name:'Trail mix (nuts & dark chocolate)', ing:[
+        {n:'Almonds',u:'g',a:30},{n:'Walnuts',u:'g',a:30},{n:'Dark chocolate',u:'g',a:20}],
+        steps:['Combine the almonds, walnuts and dark chocolate in a small container.','Portion into a snack bag or bowl.'],
+        detail:'Toast the almonds and walnuts in a dry pan for 2-3 minutes over medium heat before mixing - it brings out a noticeably deeper flavor than raw nuts. Let them cool fully before adding the chocolate, or it will melt and turn the mix clumpy.', tags:['vegetarian'] }
+    ]},
+    { key:'dinner', label:'Dinner', sub:'15-30 minutes, restaurant-tasting.', dishes:[
+      { id:'di-salmon', icon:'🐟', name:'Pan-seared salmon & broccoli', ing:[
+        {n:'Salmon fillets',u:'count',a:2},{n:'Broccoli',u:'head',a:1},{n:'Garlic',u:'clove',a:2},{n:'Lemon',u:'count',a:1}],
+        steps:['Pat the salmon dry and season.','Sear 4 minutes a side in a hot pan.','Toss the broccoli with olive oil and roast or pan-steam alongside.','Finish the salmon with lemon and garlic butter.'],
+        detail:'Pat the salmon completely dry with paper towels before seasoning - this is what gets a good sear instead of steaming the fish. Sear skin-side down first (if the skin is on) for about 4 minutes without moving it, then flip for 2-3 minutes more; the salmon is done when it flakes easily and the center is still slightly translucent (it will keep cooking a little off the heat). For the broccoli, roasting at high heat (220°C/425°F) for 12-15 minutes gives better browning and flavor than steaming, though pan-steaming is faster if you are short on time.', tags:['fish'] },
+      { id:'di-spaghetti', icon:'🍝', name:'Spaghetti & turkey meatballs', ing:[
+        {n:'Ground turkey',u:'g',a:400},{n:'Whole-wheat spaghetti',u:'g',a:200},
+        {n:'Crushed tomatoes (canned)',u:'can',a:1},{n:'Spinach',u:'g',a:100}],
+        steps:['Simmer the turkey meatballs in tomato sauce until cooked through.','Cook the spaghetti per the package.','Stir the spinach into the sauce until wilted.','Toss the pasta with the sauce and meatballs.'],
+        detail:'Simmer the meatballs gently rather than at a hard boil - a rolling boil can break them apart. They are done when a knife or thermometer confirms no pink remains in the center, usually 12-15 minutes depending on size. Cook the spaghetti in well-salted water (it should taste like the sea) and pull it a minute before the package time, since it finishes cooking when tossed with the hot sauce. Save a splash of pasta water before draining - a few tablespoons stirred into the sauce helps it cling to the noodles.', tags:['turkey'] },
+      { id:'di-thighs', icon:'🍗', name:'Chicken thighs, sweet potato & asparagus', ing:[
+        {n:'Chicken thighs',u:'count',a:4},{n:'Sweet potato',u:'count',a:2},{n:'Asparagus',u:'bunch',a:1}],
+        steps:['Sear the chicken thighs skin-down in an oven-safe pan.','Add the cubed sweet potato and asparagus to the pan.','Finish in the oven or covered on the stove, about 15 minutes, until cooked through.'],
+        detail:'Start the chicken thighs skin-down in a cold or barely warm pan, then bring the heat up to medium - this renders the fat slowly and gives genuinely crisp skin instead of burning the outside before the fat renders. Once well-browned (8-10 minutes), flip briefly, then nestle the sweet potato and asparagus around the chicken. Finish covered on the stove or in a 200°C (400°F) oven for about 15 minutes, until the chicken reaches 74°C (165°F) internally and the sweet potato is fork-tender.', tags:['chicken'] },
+      { id:'di-steak', icon:'🥩', name:'Steak with chimichurri & salad', ing:[
+        {n:'Steak',u:'g',a:500},{n:'Parsley',u:'bunch',a:1},{n:'Garlic',u:'clove',a:2},{n:'Mixed greens',u:'g',a:100}],
+        steps:['Season the steak and sear 3-4 minutes a side.','Rest the steak 5 minutes before slicing.','Finely chop the parsley and garlic, mix with olive oil for the chimichurri.','Serve the steak over a greens salad, topped with the chimichurri.'],
+        detail:'Let the steak sit at room temperature for 15-20 minutes before cooking for more even results. Season generously with salt just before searing, and use a pan hot enough that the steak sizzles immediately on contact. Resting the steak for a full 5 minutes after cooking is not optional - cutting in immediately lets all the juices run out onto the board instead of staying in the meat. For the chimichurri, chop (do not blend) the parsley and garlic for better texture, and let it sit for a few minutes so the flavors meld before spooning it over.', tags:['beef'] },
+      { id:'di-stirfry', icon:'🥘', name:'Chicken or tofu stir-fry', ing:[
+        {n:'Chicken breast or firm tofu',u:'g',a:400},{n:'Mixed vegetables',u:'g',a:300},
+        {n:'Soy sauce (low-sodium)',u:'tbsp',a:2}],
+        steps:['Heat oil in a wok or large pan over high heat.','Add the chicken or tofu and cook through.','Add the mixed vegetables, garlic and ginger.','Stir in the soy sauce and cook 2-3 more minutes.'],
+        detail:'The pan needs to be genuinely hot before anything goes in - a few seconds of oil shimmering, almost smoking. Add the protein in a single layer and let it sit for a minute before stirring, so it browns instead of steaming from overcrowding. Add vegetables in order of how long they take to cook (onions and carrots before leafy greens, for instance). Add the soy sauce at the very end so it does not burn onto the pan.', tags:['chicken','vegetarian'] },
+      { id:'di-cod', icon:'🐟', name:'Baked cod & green beans', ing:[
+        {n:'Cod fillets',u:'count',a:2},{n:'Panko breadcrumbs',u:'g',a:50},{n:'Green beans',u:'g',a:300},{n:'Lemon',u:'count',a:1}],
+        steps:['Preheat the oven to 200°C (400°F).','Top the cod with panko, parsley, lemon zest and olive oil.','Bake 15 minutes alongside the green beans until the fish flakes easily.'],
+        detail:'Cod is delicate and overcooks quickly, so keep an eye on it rather than trusting the clock alone - it is done when it turns opaque and flakes apart easily with a fork, usually right around 12-15 minutes at 200°C (400°F) depending on thickness. Press the panko mixture onto the fish firmly so it holds together rather than falling off during baking. If the top is not browning enough by the time the fish is cooked through, a minute or two under the broiler at the end crisps it up.', tags:['fish'] },
+      { id:'di-burgers', icon:'🍔', name:'Turkey burgers & side salad', ing:[
+        {n:'Ground turkey',u:'g',a:400},{n:'Mixed greens',u:'g',a:150},{n:'Tomato',u:'count',a:1},{n:'Avocado',u:'count',a:1}],
+        steps:['Season and shape the ground turkey into patties.','Pan-sear 5 minutes a side until cooked through.','Serve over the greens with sliced tomato and avocado.'],
+        detail:'Handle the ground turkey as little as possible when shaping patties - overworking it makes them dense and tough rather than tender. Make a small thumbprint indent in the center of each patty before cooking; turkey burgers tend to puff up in the middle, and the indent keeps them flat. They are done at 74°C (165°F) internally, with no pink remaining - turkey, unlike beef, should always be cooked through completely.', tags:['turkey'] },
+      { id:'di-porkchop', icon:'🍖', name:'Herb pork chops & roasted carrots', ing:[
+        {n:'Pork chops',u:'count',a:2},{n:'Carrot',u:'count',a:4},{n:'Garlic',u:'clove',a:2}],
+        steps:['Season the pork chops with herbs.','Sear in a hot pan 4-5 minutes a side.','Add the carrots and garlic to the pan, cover and cook until the carrots are tender.'],
+        detail:'Pat the chops dry and season well in advance if possible (even 15 minutes helps) - salt drawn to the surface early seasons the meat more deeply. Sear without moving them for the first few minutes to build good color, then flip once. Pork chops are easy to overcook and dry out: pull them at 63°C (145°F) internally and let them rest 3-5 minutes, during which the temperature climbs a few more degrees. Covering the pan while the carrots finish speeds up their cooking without drying out the chops.', tags:['pork'] },
+      { id:'di-shakshuka', icon:'🍳', name:'Shakshuka (eggs in tomato sauce)', ing:[
+        {n:'Eggs',u:'count',a:4},{n:'Crushed tomatoes (canned)',u:'can',a:1},
+        {n:'Bell pepper',u:'count',a:1},{n:'Onion',u:'count',a:1}],
+        steps:['Saute the onion and bell pepper until soft.','Add the crushed tomatoes and simmer 5 minutes.','Make small wells in the sauce and crack in the eggs.','Cover and cook until the egg whites are set, about 5-6 minutes.'],
+        detail:'Cook the onion and pepper low and slow (medium-low heat, 8-10 minutes) until genuinely soft and a little sweet - this is the base flavor of the dish, so do not rush it. Let the tomato sauce simmer and reduce slightly before adding the eggs, or the dish will be watery. Make the wells for the eggs wide enough that they do not run together, and cover the pan so the tops of the whites cook through via steam while the yolks stay runny underneath - usually 5-7 minutes covered. Check early and often near the end, since the eggs go from runny to firm quickly.', tags:['vegetarian','egg'] }
+    ]},
+    { key:'sides', label:'Sides', sub:'To go alongside any meal above.', dishes:[
+      { id:'si-fries', icon:'🍟', name:'Oven-baked fries (potato or sweet potato)', ing:[
+        {n:'Potato',u:'g',a:600}],
+        steps:['Preheat the oven to 220°C (425°F).','Cut the potatoes into even wedges or fries.','Toss with olive oil and a pinch of salt.','Spread in a single layer on a baking sheet.','Bake 25-30 minutes, flipping halfway, until crisp and golden.'],
+        detail:'Cutting the pieces an even thickness is what keeps them from burning on the thin ends before the thick ends cook through. Spreading them with space between each piece lets steam escape so they crisp instead of steam - a crowded pan is the most common reason oven fries turn soft. Sweet potato fries brown faster than regular potato due to their sugar content, so check them a few minutes early. Swap in sweet potato for regular potato, or mix both, and the method stays the same.', tags:['vegetarian'] },
+      { id:'si-tacos', icon:'🌮', name:'Fish or chicken tacos', ing:[
+        {n:'Cod fillets',u:'count',a:2},{n:'Whole wheat tortilla',u:'count',a:4},
+        {n:'Cabbage',u:'g',a:150},{n:'Lime',u:'count',a:1}],
+        steps:['Season and cook the fish or chicken (pan-sear or bake) until cooked through.','Warm the tortillas.','Shred the cabbage finely.','Flake or slice the protein into the tortillas.','Top with cabbage and a squeeze of lime.'],
+        detail:"For fish, a light dusting of ground cumin and paprika before pan-searing 3-4 minutes a side keeps it from sticking and adds flavor without heaviness. Shredding the cabbage finely (thinner than you'd think) gives it a slaw-like crunch that holds up better in a warm tortilla than lettuce, which wilts. A quick squeeze of lime right before eating brightens the whole thing. Swap in chicken breast, pan-seared or baked the same way, for a change.", tags:['fish','chicken'] },
+      { id:'si-nachos', icon:'🧀', name:'Loaded turkey nachos', ing:[
+        {n:'Baked tortilla chips',u:'g',a:150},{n:'Ground turkey',u:'g',a:300},
+        {n:'Black beans (canned)',u:'can',a:1},{n:'Cheese slices',u:'g',a:100},
+        {n:'Tomato',u:'count',a:1},{n:'Red onion',u:'count',a:0.5}],
+        steps:['Preheat the oven to 200°C (400°F).','Spread the tortilla chips on a baking sheet.','Brown the turkey and season with chili powder and cumin.','Scatter the turkey, beans and cheese over the chips.','Bake 8-10 minutes until the cheese melts.','Top with chopped tomato and red onion.'],
+        detail:"Layer the toppings in two passes rather than one - chips, then half the cheese and turkey, then the rest - so every chip gets some topping instead of all the good stuff ending up on top. Bake just until the cheese melts (8-10 minutes); much longer and the chips underneath turn soggy from the toppings' moisture. Add anything fresh and cold (tomato, onion) only after baking, never before.", tags:['turkey'] },
+      { id:'si-salad', icon:'🥗', name:'Side salad', ing:[
+        {n:'Mixed greens',u:'g',a:150},{n:'Cucumber',u:'count',a:1},{n:'Cherry tomatoes',u:'g',a:150}],
+        steps:['Wash and dry the greens.','Slice the cucumber and halve the cherry tomatoes.','Toss together.','Dress with olive oil and a squeeze of lemon just before serving.'],
+        detail:'Dry greens thoroughly after washing - a salad spinner helps, or pat with a towel - since wet leaves stop dressing from clinging to them. Dress the salad only right before eating; dressed greens wilt and turn watery within 20-30 minutes.', tags:['vegetarian'] },
+      { id:'si-hummus-platter', icon:'🥣', name:'Hummus & pita platter', ing:[
+        {n:'Hummus',u:'g',a:250},{n:'Whole grain pita',u:'count',a:2},
+        {n:'Carrot',u:'count',a:1},{n:'Cucumber',u:'count',a:1}],
+        steps:['Warm the pita lightly, if desired.','Cut into wedges.','Arrange the pita and vegetable sticks around a bowl of hummus.'],
+        detail:'A quick warm in a dry pan or 10 seconds in the microwave makes the pita more pliable for scooping. Cutting the vegetables just before serving keeps them crisp rather than sitting out and going limp.', tags:['vegetarian'] },
+      { id:'si-coleslaw', icon:'🥬', name:'Coleslaw', ing:[
+        {n:'Cabbage',u:'g',a:300},{n:'Carrot',u:'count',a:1},{n:'Lemon',u:'count',a:1}],
+        steps:['Shred the cabbage and carrot finely.','Toss with olive oil, a splash of vinegar and a pinch of salt.','Let sit 10 minutes before serving.'],
+        detail:"Letting the slaw sit for 10 minutes after dressing softens the cabbage slightly and lets the flavors absorb - it's better a little rested than eaten bone-crisp straight away. For a creamier version without yogurt, a spoonful of cottage cheese blended smooth makes a reasonable lower-fat stand-in for a mayo-based dressing.", tags:['vegetarian'] }
+    ]},
+    { key:'extras', label:'Tasty extras', sub:'Optional add-ins - still reasonable, still tasty.', dishes:[
+      { id:'ex-bacon', icon:'🥓', name:'Turkey bacon or lean ham', ing:[{n:'Turkey bacon or lean ham',u:'g',a:100}],
+        steps:['Pan-fry the turkey bacon or lean ham until crisp.','Serve alongside any dish above.'],
+        detail:'Pan-fry over medium heat rather than high - turkey bacon and lean ham have little fat to protect them, so high heat burns them before they crisp. A couple of minutes a side is usually enough.', tags:['pork','turkey'] },
+      { id:'ex-choc', icon:'🍫', name:'Dark chocolate squares (70%+)', ing:[{n:'Dark chocolate',u:'g',a:30}],
+        steps:['Portion the dark chocolate squares.','Pair with a few nuts for a sweet-savory bite.'],
+        detail:'No technique needed beyond portioning a reasonable amount - a few squares (about 20-30g) satisfies a sweet craving without much sugar, especially at 70% cocoa or higher, which has noticeably less sugar than milk chocolate.', tags:['vegetarian'] },
+      { id:'ex-parm', icon:'🧀', name:'Parmesan shavings', ing:[{n:'Parmesan',u:'g',a:20}],
+        steps:['Shave the parmesan with a vegetable peeler.','Scatter over any grain bowl or salad.'],
+        detail:'A vegetable peeler run along the edge of a block of parmesan gives thin, wide shavings that melt slightly into warm food, which is more pleasant than pre-grated parmesan from a shaker.', tags:['vegetarian'] },
+      { id:'ex-chimi', icon:'🌿', name:'Chimichurri sauce', ing:[{n:'Parsley',u:'bunch',a:1},{n:'Garlic',u:'clove',a:1}],
+        steps:['Finely chop the parsley and garlic.','Mix with olive oil and a splash of vinegar.'],
+        detail:'Chop by hand rather than in a food processor for a coarser, more rustic texture that holds up better on steak. Let it sit for at least 10 minutes before serving so the garlic mellows slightly and the flavors combine.', tags:['vegetarian'] },
+      { id:'ex-maple', icon:'🍯', name:'Maple syrup drizzle', ing:[{n:'Maple syrup',u:'tbsp',a:2}],
+        steps:['Warm the maple syrup slightly.','Drizzle over pancakes or oats.'],
+        detail:'A few seconds in the microwave makes maple syrup pour more easily and brings out its aroma - do not overdo it, as it can scorch quickly in small amounts.', tags:['vegetarian'] },
+      { id:'ex-dip', icon:'🥣', name:'Baba ganoush or tzatziki', ing:[{n:'Baba ganoush or tzatziki',u:'g',a:150}],
+        steps:['Spoon the baba ganoush or tzatziki into a small bowl.','Serve with vegetable sticks or pita.'],
+        detail:'Store-bought is perfectly fine here; if making your own baba ganoush, roasting the eggplant until the skin is fully charred and the inside is soft is what gives it a smoky flavor rather than a bland one.', tags:['vegetarian'] },
+      { id:'ex-ham', icon:'🥒', name:'Ham & pickle roll-ups', ing:[{n:'Turkey bacon or lean ham',u:'g',a:100},{n:'Pickles',u:'count',a:4}],
+        steps:['Lay out the ham slices.','Place a pickle spear on each and roll up.'],
+        detail:'Lay the ham slices flat, place a pickle spear near one edge, and roll snugly - a toothpick through the middle holds it together if it is loose.', tags:['pork','turkey'] }
+    ]}
+  ];
+
+  var DEFAULTS = {
+    'br-eggs':2,'br-oats':2,'lu-bowl':2,'lu-chili':1,'sn-eggs':2,'sn-hummus':2,'sn-smoothie':2,
+    'di-salmon':1,'di-spaghetti':1,'di-thighs':1
+  };
+
+  var state = {};
+  var customAmounts = {};
+
+  var PROTEIN_OPTIONS = [
+    { key:'chicken', label:'Chicken' }, { key:'turkey', label:'Turkey' },
+    { key:'fish', label:'Fish & seafood' }, { key:'vegetarian', label:'Vegetarian' },
+    { key:'pork', label:'Pork' }, { key:'beef', label:'Beef' }, { key:'egg', label:'Egg dishes' }
+  ];
+  var SLOT_LABELS = { breakfast:'Breakfast', lunch:'Lunch', snack:'Snack', dinner:'Dinner', side:'Side' };
+  var DAY_NAMES = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+
+  var weekPlan = null;
+  var weekFormOpen = true;
+  var draftPrefs = { mealsPerDay:3, proteins:[], includeSides:false };
+  var currentTab = 'week';
+
+  var servings = 2;
+  function loadState(){
+    try{
+      var raw = localStorage.getItem('mealplan-v1');
+      state = raw ? JSON.parse(raw) : Object.assign({}, DEFAULTS);
+    }catch(e){ state = Object.assign({}, DEFAULTS); }
+    try{
+      var s = localStorage.getItem('mealplan-servings');
+      servings = s ? (parseInt(s,10) || 2) : 2;
+    }catch(e){ servings = 2; }
+    try{
+      var c = localStorage.getItem('mealplan-custom');
+      customAmounts = c ? JSON.parse(c) : {};
+    }catch(e){ customAmounts = {}; }
+  }
+  function loadWeek(){
+    try{
+      var w = localStorage.getItem('mealplan-week');
+      weekPlan = w ? JSON.parse(w) : null;
+    }catch(e){ weekPlan = null; }
+    if(weekPlan){
+      draftPrefs = { mealsPerDay: weekPlan.mealsPerDay, proteins: weekPlan.proteins.slice(), includeSides: weekPlan.includeSides };
+      weekFormOpen = false;
+    }
+  }
+  function saveWeek(){
+    try{
+      if(weekPlan) localStorage.setItem('mealplan-week', JSON.stringify(weekPlan));
+      else localStorage.removeItem('mealplan-week');
+    }catch(e){}
+  }
+  function saveState(){
+    try{ localStorage.setItem('mealplan-v1', JSON.stringify(state)); }catch(e){}
+  }
+  function saveServings(){
+    try{ localStorage.setItem('mealplan-servings', String(servings)); }catch(e){}
+  }
+  function saveCustom(){
+    try{ localStorage.setItem('mealplan-custom', JSON.stringify(customAmounts)); }catch(e){}
+  }
+  function custKey(dishId, ing){ return dishId + '|' + ing.n + '|' + ing.u; }
+  function getAmount(dishId, ing){
+    var k = custKey(dishId, ing);
+    return (customAmounts[k] !== undefined) ? customAmounts[k] : ing.a;
+  }
+  function setAmount(dishId, ing, value){
+    var k = custKey(dishId, ing);
+    if(value === ing.a){ delete customAmounts[k]; } else { customAmounts[k] = value; }
+    saveCustom();
+  }
+
+  var cardUpdaters = [];
+  function refreshAllTotals(){
+    cardUpdaters.forEach(function(fn){ fn(); });
+  }
+
+  function allDishes(){
+    var out = [];
+    MEALS.forEach(function(m){ m.dishes.forEach(function(d){ out.push(d); }); });
+    return out;
+  }
+
+  function findDish(id){
+    var found = null;
+    MEALS.forEach(function(m){ m.dishes.forEach(function(d){ if(d.id === id) found = d; }); });
+    return found;
+  }
+
+  function labelForTag(tag){
+    var found = PROTEIN_OPTIONS.filter(function(o){ return o.key === tag; })[0];
+    return found ? found.label : tag;
+  }
+
+  function fmtAmount(a){
+    var r = Math.round(a*100)/100;
+    if(Math.abs(r - Math.round(r)) < 0.001) return String(Math.round(r));
+    return String(r);
+  }
+
+  function renderTabs(){
+    var tabs = document.querySelector('.tabs');
+    tabs.innerHTML = '';
+    var defs = [{ key:'week', label:'My Week' }].concat(MEALS.map(function(m){ return { key:m.key, label:m.label }; }));
+    defs.forEach(function(t){
+      var b = document.createElement('button');
+      b.className = 'tab'; b.type = 'button'; b.setAttribute('role','tab');
+      b.setAttribute('aria-selected', 'false');
+      b.textContent = t.label; b.dataset.key = t.key;
+      b.addEventListener('click', function(){ selectTab(t.key); });
+      tabs.appendChild(b);
+    });
+  }
+
+  function selectTab(key){
+    currentTab = key;
+    document.querySelectorAll('.tab').forEach(function(t){
+      t.setAttribute('aria-selected', t.dataset.key === key ? 'true' : 'false');
+    });
+    document.querySelectorAll('section.meal').forEach(function(s){
+      s.classList.toggle('active', s.dataset.key === key);
+    });
+    try{ localStorage.setItem('mealplan-tab', key); }catch(e){}
+  }
+
+  function renderSections(){
+    cardUpdaters = [];
+    var main = document.getElementById('sections');
+    main.innerHTML = '';
+
+    var weekSec = document.createElement('section');
+    weekSec.className = 'meal';
+    weekSec.dataset.key = 'week';
+    var wh2 = document.createElement('h2'); wh2.textContent = 'My Week';
+    var wp = document.createElement('p'); wp.className = 'sub';
+    wp.textContent = "Auto-generate a 7-day plan from the recipes below, or keep building it by hand in the tabs.";
+    var wbody = document.createElement('div'); wbody.id = 'weekBody';
+    weekSec.appendChild(wh2); weekSec.appendChild(wp); weekSec.appendChild(wbody);
+    main.appendChild(weekSec);
+    renderWeekBody();
+
+    MEALS.forEach(function(m){
+      var sec = document.createElement('section');
+      sec.className = 'meal';
+      sec.dataset.key = m.key;
+      var h2 = document.createElement('h2'); h2.textContent = m.label;
+      var p = document.createElement('p'); p.className = 'sub'; p.textContent = m.sub;
+      var grid = document.createElement('div'); grid.className = 'grid';
+      m.dishes.forEach(function(d){ grid.appendChild(renderCard(d)); });
+      sec.appendChild(h2); sec.appendChild(p); sec.appendChild(grid);
+      main.appendChild(sec);
+    });
+  }
+
+  function renderCard(d){
+    var card = document.createElement('div');
+    card.className = 'card'; card.dataset.id = d.id;
+    var head = document.createElement('div'); head.className = 'head';
+    var icon = document.createElement('div'); icon.className = 'icon'; icon.textContent = d.icon;
+    var name = document.createElement('div'); name.className = 'name'; name.textContent = d.name;
+    head.appendChild(icon); head.appendChild(name);
+
+    function inc(){ state[d.id] = Math.min(14, (state[d.id]||0) + 1); saveState(); refresh(); renderGrocery(); }
+    function dec(){ state[d.id] = Math.max(0, (state[d.id]||0) - 1); saveState(); refresh(); renderGrocery(); }
+
+    function buildStepper(){
+      var stepper = document.createElement('div'); stepper.className = 'stepper';
+      var label = document.createElement('span'); label.className = 'label'; label.textContent = 'How many this week';
+      var controls = document.createElement('div'); controls.className = 'controls';
+      var minus = document.createElement('button'); minus.type='button'; minus.textContent = '−';
+      var count = document.createElement('span'); count.className = 'count';
+      var plus = document.createElement('button'); plus.type='button'; plus.textContent = '+';
+      minus.setAttribute('aria-label','Decrease ' + d.name);
+      plus.setAttribute('aria-label','Increase ' + d.name);
+      minus.addEventListener('click', dec);
+      plus.addEventListener('click', inc);
+      controls.appendChild(minus); controls.appendChild(count); controls.appendChild(plus);
+      stepper.appendChild(label); stepper.appendChild(controls);
+      return { el: stepper, count: count };
+    }
+
+    var frontStepper = buildStepper();
+    var detailStepper = buildStepper();
+
+    var toggle = document.createElement('button');
+    toggle.type = 'button'; toggle.className = 'recipe-toggle';
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.setAttribute('aria-label', 'Show recipe for ' + d.name);
+    toggle.innerHTML = 'Recipe <span class="chev">▾</span>';
+    toggle.addEventListener('click', function(){
+      card.classList.toggle('expanded');
+      toggle.setAttribute('aria-expanded', card.classList.contains('expanded') ? 'true' : 'false');
+    });
+
+    var detail = document.createElement('div'); detail.className = 'detail';
+    detail.appendChild(detailStepper.el);
+    var ingH = document.createElement('h5'); ingH.textContent = 'Ingredients (editable per batch)';
+    var ingWrap = document.createElement('div'); ingWrap.className = 'ing-list';
+    var ingRows = [];
+    d.ing.forEach(function(ing){
+      var row = document.createElement('div'); row.className = 'ing-row';
+      var main = document.createElement('div'); main.className = 'ing-main';
+      var nameSpan = document.createElement('span'); nameSpan.textContent = ing.n;
+      var inputWrap = document.createElement('span'); inputWrap.className = 'ing-input';
+      var input = document.createElement('input');
+      input.type = 'number'; input.min = '0'; input.step = 'any';
+      input.value = fmtAmount(getAmount(d.id, ing));
+      input.setAttribute('aria-label', ing.n + ' amount per batch');
+      var unitSpan = document.createElement('span'); unitSpan.className = 'ing-unit';
+      unitSpan.textContent = ing.u === 'count' ? '' : ing.u;
+      input.addEventListener('change', function(){
+        var v = parseFloat(input.value);
+        setAmount(d.id, ing, isNaN(v) ? ing.a : Math.max(0, v));
+        updateTotals();
+        renderGrocery();
+      });
+      inputWrap.appendChild(input); inputWrap.appendChild(unitSpan);
+      main.appendChild(nameSpan); main.appendChild(inputWrap);
+      var totalLine = document.createElement('div'); totalLine.className = 'ing-total';
+      row.appendChild(main); row.appendChild(totalLine);
+      ingWrap.appendChild(row);
+      ingRows.push({ ing: ing, totalLine: totalLine });
+    });
+    detail.appendChild(ingH); detail.appendChild(ingWrap);
+    if(d.steps && d.steps.length){
+      var stepsH = document.createElement('h5'); stepsH.textContent = 'Method';
+      var ol = document.createElement('ol'); ol.className = 'steps';
+      d.steps.forEach(function(s){
+        var li = document.createElement('li'); li.textContent = s;
+        ol.appendChild(li);
+      });
+      detail.appendChild(stepsH); detail.appendChild(ol);
+    }
+    if(d.detail){
+      var moreToggle = document.createElement('button');
+      moreToggle.type = 'button'; moreToggle.className = 'more-toggle';
+      moreToggle.setAttribute('aria-expanded', 'false');
+      moreToggle.innerHTML = 'In-detail explanation <span class="chev">▾</span>';
+      var moreBox = document.createElement('p'); moreBox.className = 'more-detail';
+      moreBox.textContent = d.detail;
+      moreToggle.addEventListener('click', function(){
+        moreBox.classList.toggle('open');
+        moreToggle.classList.toggle('open');
+        moreToggle.setAttribute('aria-expanded', moreBox.classList.contains('open') ? 'true' : 'false');
+      });
+      detail.appendChild(moreToggle); detail.appendChild(moreBox);
+    }
+
+    card.appendChild(head); card.appendChild(frontStepper.el); card.appendChild(toggle); card.appendChild(detail);
+
+    function updateTotals(){
+      var times = state[d.id] || 0;
+      ingRows.forEach(function(r){
+        var total = getAmount(d.id, r.ing) * times * (servings / 2);
+        r.totalLine.textContent = times
+          ? ('Needed this week: ' + fmtAmount(total) + (r.ing.u === 'count' ? '' : ' ' + r.ing.u))
+          : 'Set "how many" above 0 to see the amount needed.';
+      });
+    }
+
+    function refresh(){
+      var v = state[d.id] || 0;
+      frontStepper.count.textContent = v;
+      detailStepper.count.textContent = v;
+      card.classList.toggle('selected', v > 0);
+      updateTotals();
+    }
+
+    cardUpdaters.push(updateTotals);
+    refresh();
+    return card;
+  }
+
+  function mkActionBtn(label, primary, onClick){
+    var b = document.createElement('button');
+    b.type = 'button';
+    if(primary) b.className = 'primary';
+    b.textContent = label;
+    b.addEventListener('click', onClick);
+    return b;
+  }
+
+  function generateWeek(prefs){
+    var slotTypes = ['breakfast','lunch'];
+    if(prefs.mealsPerDay === 4) slotTypes.push('snack');
+    slotTypes.push('dinner');
+
+    function poolFor(catKey){
+      var cat = MEALS.filter(function(m){ return m.key === catKey; })[0];
+      var all = cat ? cat.dishes : [];
+      var filtered = prefs.proteins.length
+        ? all.filter(function(d){ return d.tags && d.tags.some(function(t){ return prefs.proteins.indexOf(t) >= 0; }); })
+        : all;
+      return (filtered.length ? filtered : all).slice();
+    }
+
+    var pools = {};
+    slotTypes.forEach(function(t){ pools[t] = poolFor(t); });
+    if(prefs.includeSides) pools.side = poolFor('sides');
+
+    function shuffle(arr){
+      var a = arr.slice();
+      for(var i=a.length-1;i>0;i--){
+        var j = Math.floor(Math.random()*(i+1));
+        var tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+      }
+      return a;
+    }
+
+    var queues = {};
+    Object.keys(pools).forEach(function(t){ queues[t] = shuffle(pools[t]); });
+    var lastPicked = {};
+
+    function nextDish(t){
+      if(queues[t].length === 0) queues[t] = shuffle(pools[t]);
+      var idx = 0;
+      if(lastPicked[t] && queues[t].length > 1 && queues[t][0].id === lastPicked[t]) idx = 1;
+      var picked = queues[t].splice(idx,1)[0];
+      if(queues[t].length === 0) queues[t] = shuffle(pools[t]);
+      lastPicked[t] = picked.id;
+      return picked;
+    }
+
+    var days = DAY_NAMES.map(function(dn){
+      var slots = slotTypes.map(function(t){ return { type:t, id: nextDish(t).id }; });
+      if(prefs.includeSides) slots.push({ type:'side', id: nextDish('side').id });
+      return { label: dn, slots: slots };
+    });
+
+    return { mealsPerDay: prefs.mealsPerDay, proteins: prefs.proteins.slice(), includeSides: !!prefs.includeSides, days: days };
+  }
+
+  function applyWeekToState(week){
+    state = {};
+    week.days.forEach(function(day){
+      day.slots.forEach(function(s){ state[s.id] = (state[s.id]||0) + 1; });
+    });
+    saveState();
+  }
+
+  function buildWeekForm(){
+    var wrap = document.createElement('div'); wrap.className = 'week-form';
+
+    var mealsH = document.createElement('h5'); mealsH.textContent = 'Meals per day';
+    wrap.appendChild(mealsH);
+    var mealsRow = document.createElement('div'); mealsRow.className = 'choice-row';
+    [3,4].forEach(function(n){
+      var b = document.createElement('button'); b.type = 'button';
+      b.className = 'choice-pill' + (draftPrefs.mealsPerDay === n ? ' active' : '');
+      b.textContent = n + ' meals a day' + (n === 4 ? ' (+ snack)' : '');
+      b.addEventListener('click', function(){ draftPrefs.mealsPerDay = n; renderWeekBody(); });
+      mealsRow.appendChild(b);
+    });
+    wrap.appendChild(mealsRow);
+
+    var proteinH = document.createElement('h5'); proteinH.textContent = 'Preferred protein / style';
+    wrap.appendChild(proteinH);
+    var proteinRow = document.createElement('div'); proteinRow.className = 'choice-row';
+    var noPrefBtn = document.createElement('button'); noPrefBtn.type = 'button';
+    noPrefBtn.className = 'choice-pill' + (draftPrefs.proteins.length === 0 ? ' active' : '');
+    noPrefBtn.textContent = 'No preference';
+    noPrefBtn.addEventListener('click', function(){ draftPrefs.proteins = []; renderWeekBody(); });
+    proteinRow.appendChild(noPrefBtn);
+    PROTEIN_OPTIONS.forEach(function(opt){
+      var active = draftPrefs.proteins.indexOf(opt.key) >= 0;
+      var b = document.createElement('button'); b.type = 'button';
+      b.className = 'choice-pill' + (active ? ' active' : '');
+      b.textContent = opt.label;
+      b.addEventListener('click', function(){
+        var i = draftPrefs.proteins.indexOf(opt.key);
+        if(i >= 0) draftPrefs.proteins.splice(i,1); else draftPrefs.proteins.push(opt.key);
+        renderWeekBody();
+      });
+      proteinRow.appendChild(b);
+    });
+    wrap.appendChild(proteinRow);
+
+    var sideH = document.createElement('h5'); sideH.textContent = 'Sides';
+    wrap.appendChild(sideH);
+    var sideRow = document.createElement('div'); sideRow.className = 'choice-row';
+    var sideBtn = document.createElement('button'); sideBtn.type = 'button';
+    sideBtn.className = 'choice-pill' + (draftPrefs.includeSides ? ' active' : '');
+    sideBtn.textContent = draftPrefs.includeSides ? 'Including a side with dinner' : 'Add a side with dinner?';
+    sideBtn.addEventListener('click', function(){ draftPrefs.includeSides = !draftPrefs.includeSides; renderWeekBody(); });
+    sideRow.appendChild(sideBtn);
+    wrap.appendChild(sideRow);
+
+    var note = document.createElement('p'); note.className = 'week-note';
+    note.textContent = weekPlan
+      ? 'Generating will replace your current picks across every tab and build a fresh grocery list.'
+      : 'This fills in the steppers above for you and builds your grocery list automatically.';
+    wrap.appendChild(note);
+
+    var genBtn = document.createElement('button'); genBtn.type = 'button'; genBtn.className = 'primary';
+    genBtn.textContent = weekPlan ? 'Regenerate my week' : 'Generate my week';
+    genBtn.addEventListener('click', function(){
+      weekPlan = generateWeek(draftPrefs);
+      saveWeek();
+      applyWeekToState(weekPlan);
+      weekFormOpen = false;
+      renderSections();
+      selectTab('week');
+      renderGrocery();
+      document.getElementById('grocery').classList.add('open');
+      showToast('Week generated - your grocery list is ready below');
+    });
+    wrap.appendChild(genBtn);
+    return wrap;
+  }
+
+  function renderWeekBody(){
+    var body = document.getElementById('weekBody');
+    if(!body) return;
+    body.innerHTML = '';
+
+    if(weekPlan){
+      var summary = document.createElement('div'); summary.className = 'week-summary-row';
+      var text = document.createElement('div'); text.className = 'week-summary-text';
+      var prefText = weekPlan.proteins.length ? weekPlan.proteins.map(labelForTag).join(', ') : 'no particular preference';
+      text.innerHTML = '<strong>7-day plan ready</strong><br>' +
+        weekPlan.mealsPerDay + ' meals a day' + (weekPlan.includeSides ? ' + a side with dinner' : '') +
+        ' &middot; ' + prefText;
+      summary.appendChild(text);
+      body.appendChild(summary);
+
+      var grid = document.createElement('div'); grid.className = 'week-grid';
+      weekPlan.days.forEach(function(day){
+        var card = document.createElement('div'); card.className = 'week-day';
+        var h = document.createElement('h3'); h.textContent = day.label;
+        card.appendChild(h);
+        var ul = document.createElement('ul'); ul.className = 'week-slots';
+        day.slots.forEach(function(s){
+          var dish = findDish(s.id);
+          var li = document.createElement('li');
+          var tag = document.createElement('span'); tag.className = 'slot-tag'; tag.textContent = SLOT_LABELS[s.type] || s.type;
+          var di = document.createElement('span'); di.className = 'slot-dish';
+          di.textContent = dish ? (dish.icon + ' ' + dish.name) : 'Not set';
+          li.appendChild(tag); li.appendChild(di);
+          ul.appendChild(li);
+        });
+        card.appendChild(ul);
+        grid.appendChild(card);
+      });
+      body.appendChild(grid);
+
+      var actions = document.createElement('div'); actions.className = 'actions week-actions';
+      actions.appendChild(mkActionBtn('Regenerate week', true, function(){
+        var prefs = { mealsPerDay: weekPlan.mealsPerDay, proteins: weekPlan.proteins.slice(), includeSides: weekPlan.includeSides };
+        weekPlan = generateWeek(prefs);
+        saveWeek();
+        applyWeekToState(weekPlan);
+        renderSections();
+        selectTab('week');
+        renderGrocery();
+        document.getElementById('grocery').classList.add('open');
+        showToast('Week regenerated');
+      }));
+      actions.appendChild(mkActionBtn('Edit preferences', false, function(){
+        draftPrefs = { mealsPerDay: weekPlan.mealsPerDay, proteins: weekPlan.proteins.slice(), includeSides: weekPlan.includeSides };
+        weekFormOpen = !weekFormOpen;
+        renderWeekBody();
+      }));
+      actions.appendChild(mkActionBtn('Clear week plan', false, function(){
+        weekPlan = null;
+        saveWeek();
+        weekFormOpen = true;
+        state = {};
+        saveState();
+        renderSections();
+        selectTab('week');
+        renderGrocery();
+        showToast('Week plan cleared - counts reset to zero');
+      }));
+      body.appendChild(actions);
+    } else {
+      var intro = document.createElement('p'); intro.className = 'empty';
+      intro.textContent = "Answer a couple of quick questions and generate a 7-day meal plan - we'll fill in the grocery list for you.";
+      body.appendChild(intro);
+    }
+
+    if(weekFormOpen || !weekPlan){
+      body.appendChild(buildWeekForm());
+    }
+  }
+
+  function renderGrocery(){
+    var dishes = allDishes();
+    var totals = {}; // key: name|unit -> {n,u,a}
+    var dishCount = 0;
+    dishes.forEach(function(d){
+      var times = state[d.id] || 0;
+      if(!times) return;
+      dishCount += times;
+      d.ing.forEach(function(ing){
+        var key = ing.n + '|' + ing.u;
+        if(!totals[key]) totals[key] = { n: ing.n, u: ing.u, a: 0 };
+        totals[key].a += getAmount(d.id, ing) * times * (servings / 2);
+      });
+    });
+
+    var byCat = {};
+    Object.keys(totals).forEach(function(k){
+      var t = totals[k];
+      var cat = ING_CAT[t.n] || 'Other';
+      if(!byCat[cat]) byCat[cat] = [];
+      byCat[cat].push(t);
+    });
+
+    var order = [CAT.produce, CAT.pd, CAT.pantry, 'Other'];
+    var glist = document.getElementById('glist');
+    glist.innerHTML = '';
+    var any = false;
+    order.forEach(function(cat){
+      if(!byCat[cat] || !byCat[cat].length) return;
+      any = true;
+      var block = document.createElement('div');
+      var h4 = document.createElement('h4'); h4.textContent = cat;
+      var ul = document.createElement('ul');
+      byCat[cat].sort(function(a,b){ return a.n.localeCompare(b.n); }).forEach(function(t){
+        var li = document.createElement('li');
+        var span1 = document.createElement('span'); span1.textContent = t.n;
+        var span2 = document.createElement('span'); span2.className = 'qty';
+        span2.textContent = fmtAmount(t.a) + ' ' + (t.u === 'count' ? '' : t.u);
+        li.appendChild(span1); li.appendChild(span2);
+        ul.appendChild(li);
+      });
+      block.appendChild(h4); block.appendChild(ul);
+      glist.appendChild(block);
+    });
+    if(!any){
+      glist.innerHTML = '<p class="empty">Set a stepper to 1 or more on any dish above and your grocery list builds here.</p>';
+    }
+    document.getElementById('dishCount').textContent = dishCount + (dishCount === 1 ? ' dish' : ' dishes') + ' · ' + servings + (servings === 1 ? ' person' : ' people');
+  }
+
+  function groceryText(){
+    var dishes = allDishes();
+    var totals = {};
+    dishes.forEach(function(d){
+      var times = state[d.id] || 0;
+      if(!times) return;
+      d.ing.forEach(function(ing){
+        var key = ing.n + '|' + ing.u;
+        if(!totals[key]) totals[key] = { n: ing.n, u: ing.u, a: 0 };
+        totals[key].a += getAmount(d.id, ing) * times * (servings / 2);
+      });
+    });
+    var byCat = {};
+    Object.keys(totals).forEach(function(k){
+      var t = totals[k];
+      var cat = ING_CAT[t.n] || 'Other';
+      if(!byCat[cat]) byCat[cat] = [];
+      byCat[cat].push(t);
+    });
+    var order = [CAT.produce, CAT.pd, CAT.pantry, 'Other'];
+    var lines = ['Grocery list'];
+    order.forEach(function(cat){
+      if(!byCat[cat] || !byCat[cat].length) return;
+      lines.push('', cat + ':');
+      byCat[cat].sort(function(a,b){ return a.n.localeCompare(b.n); }).forEach(function(t){
+        lines.push('- ' + t.n + ' - ' + fmtAmount(t.a) + (t.u === 'count' ? '' : ' ' + t.u));
+      });
+    });
+    return lines.join('\n');
+  }
+
+  function showToast(msg){
+    var t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    setTimeout(function(){ t.classList.remove('show'); }, 1400);
+  }
+
+  function init(){
+    loadState();
+    loadWeek();
+    renderTabs();
+    renderSections();
+    document.getElementById('servCount').textContent = servings;
+    renderGrocery();
+
+    var savedTab = null;
+    try{ savedTab = localStorage.getItem('mealplan-tab'); }catch(e){}
+    var initialTab = (savedTab && document.querySelector('.tab[data-key="' + savedTab + '"]')) ? savedTab : 'week';
+    selectTab(initialTab);
+
+    var groceryBox = document.getElementById('grocery');
+    document.getElementById('groceryBar').addEventListener('click', function(){
+      groceryBox.classList.toggle('open');
+    });
+    document.getElementById('servMinus').addEventListener('click', function(){
+      servings = Math.max(1, servings - 1);
+      saveServings();
+      document.getElementById('servCount').textContent = servings;
+      refreshAllTotals();
+      renderGrocery();
+    });
+    document.getElementById('servPlus').addEventListener('click', function(){
+      servings = Math.min(8, servings + 1);
+      saveServings();
+      document.getElementById('servCount').textContent = servings;
+      refreshAllTotals();
+      renderGrocery();
+    });
+    document.getElementById('copyBtn').addEventListener('click', function(e){
+      e.stopPropagation();
+      var text = groceryText();
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(text).then(function(){ showToast('Copied to clipboard'); })
+          .catch(function(){ showToast('Could not copy - select the list manually'); });
+      } else { showToast('Could not copy - select the list manually'); }
+    });
+    document.getElementById('clearBtn').addEventListener('click', function(e){
+      e.stopPropagation();
+      state = {};
+      saveState();
+      customAmounts = {};
+      saveCustom();
+      weekPlan = null;
+      saveWeek();
+      weekFormOpen = true;
+      renderSections();
+      selectTab(currentTab);
+      renderGrocery();
+      showToast('Cleared - everything back to zero');
+    });
+    document.getElementById('resetBtn').addEventListener('click', function(e){
+      e.stopPropagation();
+      state = Object.assign({}, DEFAULTS);
+      saveState();
+      servings = 2;
+      saveServings();
+      customAmounts = {};
+      saveCustom();
+      weekPlan = null;
+      saveWeek();
+      weekFormOpen = true;
+      draftPrefs = { mealsPerDay:3, proteins:[], includeSides:false };
+      document.getElementById('servCount').textContent = servings;
+      renderSections();
+      selectTab(currentTab);
+      renderGrocery();
+      showToast('Reset to the starter week');
+    });
+    groceryBox.classList.add('open');
+  }
+
+  function start(){ init(); }
+  if (window.claude && window.claude.hot) {
+    window.claude.hot.ready ? window.claude.hot.ready(start) : start(window.claude.hot.data || {});
+  } else {
+    start();
+  }
+})();
+</script>
+
 </body>
 </html>
