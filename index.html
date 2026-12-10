@@ -450,6 +450,22 @@
   }
   .toast.show{opacity:1; transform:translate(-50%,0)}
   .toast{display:flex; align-items:center; max-width:calc(100vw - 32px)}
+  /* grocery list behaves as a bottom sheet when open */
+  .sheet-backdrop{
+    position:fixed; inset:0; z-index:14; background:rgba(20,12,6,.45);
+    opacity:0; pointer-events:none; transition:opacity .2s;
+  }
+  .sheet-backdrop.show{opacity:1; pointer-events:auto}
+  .grocery.open{z-index:16; border-radius:18px 18px 0 0; box-shadow:0 -10px 30px -8px rgba(0,0,0,.35)}
+  .grocery.open .panel{
+    max-height:min(70vh, calc(100vh - 8rem));
+    max-height:min(70dvh, calc(100dvh - 8rem));
+    overscroll-behavior:contain;
+  }
+  body.sheet-open{overflow:hidden}
+  body.sheet-open .to-top{opacity:0; pointer-events:none}
+  .toast{z-index:30}
+  body.sheet-open .toast{bottom:auto; top:calc(env(safe-area-inset-top,0px) + .75rem)}
   .toast.has-undo{pointer-events:auto}
   @media (max-width:480px){
     .grid{grid-template-columns:1fr}
@@ -528,6 +544,7 @@
   <main id="sections"></main>
 </div>
 
+<div class="sheet-backdrop" id="sheetBackdrop" aria-hidden="true"></div>
 <div class="grocery" id="grocery">
   <div class="bar" id="groceryBar" role="button" tabindex="0" aria-expanded="false" aria-controls="groceryPanel">
     <strong>🛒 Grocery list<span class="count-badge" id="dishCount">0 dishes</span></strong>
@@ -2706,8 +2723,15 @@
     groceryBarEl.addEventListener('keydown', function(e){
       if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); groceryBox.classList.toggle('open'); }
     });
+    var backdrop = document.getElementById('sheetBackdrop');
+    backdrop.addEventListener('click', function(){ groceryBox.classList.remove('open'); });
+    document.addEventListener('keydown', function(e){
+      if(e.key === 'Escape' && groceryBox.classList.contains('open')) groceryBox.classList.remove('open');
+    });
     function syncBar(){
       var open = groceryBox.classList.contains('open');
+      backdrop.classList.toggle('show', open);
+      document.body.classList.toggle('sheet-open', open);
       groceryBarEl.setAttribute('aria-expanded', open ? 'true' : 'false');
       document.getElementById('barHintText').textContent = open ? 'Hide' : 'Show';
     }
