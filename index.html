@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AK & Co. Kitchen</title>
+<title>Plan & Plate with AK</title>
 </head>
 <body>
-<title>AK &amp; Co. Kitchen</title>
+<title>Plan &amp; Plate with AK</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="claude:search" content="AK & Co. Kitchen - a family meal planner: pick how many times to cook each breakfast, lunch, snack and dinner this week, or auto-generate a 7-day plan from a short questionnaire, and watch a combined grocery list build itself below, grouped into produce, protein &amp; dairy, and pantry with exact quantities. Looks like a recipe index box paired with a running shopping list.">
+<meta name="claude:search" content="Plan & Plate with AK - a family meal planner: pick how many times to cook each breakfast, lunch, snack and dinner this week, or auto-generate a 7-day plan from a short questionnaire, and watch a combined grocery list build itself below, grouped into produce, protein &amp; dairy, and pantry with exact quantities. Looks like a recipe index box paired with a running shopping list.">
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjYzE0NDJjIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjZGM5YTFmIi8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHJlY3QgeD0iMiIgeT0iMiIgd2lkdGg9IjYwIiBoZWlnaHQ9IjYwIiByeD0iMTYiIGZpbGw9InVybCgjZykiLz48ZyBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj48ZWxsaXBzZSBjeD0iMzIiIGN5PSIzNCIgcng9IjE4IiByeT0iNiIvPjxwYXRoIGQ9Ik0xNCAzNCBRMTQgNDggMzIgNDggUTUwIDQ4IDUwIDM0Ii8+PHBhdGggZD0iTTI0IDIwIFEyMCAxNiAyNCAxMiIgb3BhY2l0eT0iLjkiLz48cGF0aCBkPSJNMzIgMjAgUTI4IDE2IDMyIDEyIiBvcGFjaXR5PSIuOSIvPjxwYXRoIGQ9Ik00MCAyMCBRMzYgMTYgNDAgMTIiIG9wYWNpdHk9Ii45Ii8+PC9nPjwvc3ZnPg==">
 <style>
   /*
@@ -262,6 +262,28 @@
     background:var(--accent); color:var(--accent-fg); padding:.6rem 1rem; cursor:pointer; margin-top:.3rem; justify-self:start;
   }
 
+  .glist li{cursor:pointer; user-select:none; -webkit-user-select:none}
+  .glist li:focus-visible{outline:2px solid var(--accent); outline-offset:2px; border-radius:4px}
+  .gname{display:flex; align-items:center; gap:.55rem; min-width:0}
+  .gbox{
+    width:1.1rem; height:1.1rem; flex:none; border:1.5px solid var(--fg-muted); border-radius:5px;
+    display:inline-flex; align-items:center; justify-content:center; font-size:.72rem; font-weight:700;
+    color:var(--accent-fg);
+  }
+  .glist li.got .gbox{background:var(--accent); border-color:var(--accent)}
+  .glist li.got .gtext, .glist li.got .qty{text-decoration:line-through; opacity:.5}
+  .glist-progress{
+    display:flex; align-items:center; justify-content:space-between; gap:.75rem;
+    font-size:.82rem; color:var(--fg-muted);
+  }
+  .glist-progress strong{color:var(--fg)}
+  .link-btn{
+    background:none; border:none; padding:0; cursor:pointer; color:var(--accent);
+    font-family:var(--body); font-weight:600; font-size:.8rem;
+  }
+  .plan-dish{display:flex; align-items:center; gap:.5rem; min-width:0}
+  .plan-times{color:var(--accent); font-weight:700; white-space:nowrap; font-variant-numeric:tabular-nums}
+  .card.flash{box-shadow:0 0 0 3px var(--accent); transition:box-shadow .3s}
   .toast{
     position:fixed; left:50%; bottom:5.5rem; transform:translate(-50%,10px); opacity:0;
     background:var(--fg); color:var(--bg); padding:.5rem .9rem; border-radius:8px; font-size:.85rem;
@@ -282,7 +304,7 @@
 <div class="wrap">
   <header class="top">
     <div class="brand">
-      <svg class="logo" viewBox="0 0 64 64" width="42" height="42" role="img" aria-label="AK &amp; Co. Kitchen logo">
+      <svg class="logo" viewBox="0 0 64 64" width="42" height="42" role="img" aria-label="Plan &amp; Plate with AK logo">
         <defs>
           <linearGradient id="brandGrad" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0" style="stop-color:var(--accent)"/>
@@ -299,7 +321,7 @@
         </g>
       </svg>
       <div class="brand-text">
-        <h1>AK &amp; Co. Kitchen</h1>
+        <h1>Plan &amp; Plate with AK</h1>
         <p class="motto">Less thinking, more eating.</p>
       </div>
     </div>
@@ -333,15 +355,17 @@
   </div>
   <div class="panel">
     <div class="actions">
-      <button class="primary" id="copyBtn" type="button">Copy list</button>
+      <button class="primary" id="copyBtn" type="button">Copy plan &amp; list</button>
       <button id="clearBtn" type="button">Clear all to zero</button>
       <button id="resetBtn" type="button">Reset to starter week</button>
     </div>
     <div class="glist-tabs">
       <button class="glist-tab active" id="glistTabList" type="button">Grocery list</button>
+      <button class="glist-tab" id="glistTabPlan" type="button">My plan</button>
       <button class="glist-tab" id="glistTabPrep" type="button">Prep ahead</button>
     </div>
     <div class="glist" id="glist"></div>
+    <div class="glist" id="planPanel" style="display:none"></div>
     <div class="glist" id="prepPanel" style="display:none"></div>
   </div>
 </div>
@@ -696,6 +720,7 @@
 
   var state = {};
   var customAmounts = {};
+  var checked = {};
 
   var PROTEIN_OPTIONS = [
     { key:'chicken', label:'Chicken' }, { key:'turkey', label:'Turkey' },
@@ -727,7 +752,15 @@
       var c = localStorage.getItem('mealplan-custom');
       customAmounts = c ? JSON.parse(c) : {};
     }catch(e){ customAmounts = {}; }
+    try{
+      var k = localStorage.getItem('mealplan-checked');
+      checked = k ? JSON.parse(k) : {};
+    }catch(e){ checked = {}; }
   }
+  function saveChecked(){
+    try{ localStorage.setItem('mealplan-checked', JSON.stringify(checked)); }catch(e){}
+  }
+  function resetChecked(){ checked = {}; saveChecked(); }
   function loadWeek(){
     try{
       var w = localStorage.getItem('mealplan-week');
@@ -1090,6 +1123,7 @@
   }
 
   function applyWeekToState(week){
+    resetChecked();
     state = {};
     week.days.forEach(function(day){
       day.slots.forEach(function(s){ state[s.id] = (state[s.id]||0) + 1; });
@@ -1277,6 +1311,7 @@
         weekFormOpen = true;
         state = {};
         saveState();
+        resetChecked();
         renderSections();
         selectTab('week');
         renderGrocery();
@@ -1326,6 +1361,21 @@
     var glist = document.getElementById('glist');
     glist.innerHTML = '';
     var any = false;
+    var progress = document.createElement('div'); progress.className = 'glist-progress';
+    var progText = document.createElement('span');
+    var uncheckBtn = document.createElement('button'); uncheckBtn.type = 'button'; uncheckBtn.className = 'link-btn';
+    uncheckBtn.textContent = 'Uncheck all';
+    uncheckBtn.addEventListener('click', function(e){ e.stopPropagation(); resetChecked(); renderGrocery(); });
+    progress.appendChild(progText); progress.appendChild(uncheckBtn);
+    glist.appendChild(progress);
+    function updateProgress(){
+      var all = glist.querySelectorAll('li').length;
+      var got = glist.querySelectorAll('li.got').length;
+      progText.innerHTML = got === all && all
+        ? '<strong>All ' + all + ' items in the basket</strong>'
+        : '<strong>' + got + ' of ' + all + '</strong> items in the basket &middot; tap an item to tick it off';
+      uncheckBtn.style.visibility = got ? 'visible' : 'hidden';
+    }
     order.forEach(function(cat){
       if(!byCat[cat] || !byCat[cat].length) return;
       any = true;
@@ -1333,11 +1383,31 @@
       var h4 = document.createElement('h4'); h4.textContent = cat;
       var ul = document.createElement('ul');
       byCat[cat].sort(function(a,b){ return a.n.localeCompare(b.n); }).forEach(function(t){
+        var key = t.n + '|' + t.u;
         var li = document.createElement('li');
-        var span1 = document.createElement('span'); span1.textContent = t.n;
+        li.tabIndex = 0; li.setAttribute('role', 'checkbox');
+        var span1 = document.createElement('span'); span1.className = 'gname';
+        var box = document.createElement('span'); box.className = 'gbox'; box.setAttribute('aria-hidden', 'true');
+        var txt = document.createElement('span'); txt.className = 'gtext'; txt.textContent = t.n;
+        span1.appendChild(box); span1.appendChild(txt);
         var span2 = document.createElement('span'); span2.className = 'qty';
-        span2.textContent = fmtAmount(t.a) + ' ' + (t.u === 'count' ? '' : t.u);
+        span2.textContent = fmtAmount(t.a) + (t.u === 'count' ? '' : ' ' + t.u);
         li.appendChild(span1); li.appendChild(span2);
+        function paint(){
+          var on = !!checked[key];
+          li.classList.toggle('got', on);
+          li.setAttribute('aria-checked', on ? 'true' : 'false');
+          box.textContent = on ? '\u2713' : '';
+        }
+        function toggle(){
+          if(checked[key]) delete checked[key]; else checked[key] = true;
+          saveChecked(); paint(); updateProgress();
+        }
+        li.addEventListener('click', toggle);
+        li.addEventListener('keydown', function(e){
+          if(e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); toggle(); }
+        });
+        paint();
         ul.appendChild(li);
       });
       block.appendChild(h4); block.appendChild(ul);
@@ -1345,9 +1415,12 @@
     });
     if(!any){
       glist.innerHTML = '<p class="empty">Set a stepper to 1 or more on any dish above and your grocery list builds here.</p>';
+    } else {
+      updateProgress();
     }
     document.getElementById('dishCount').textContent = dishCount + (dishCount === 1 ? ' dish' : ' dishes') + ' · ' + servings + (servings === 1 ? ' person' : ' people');
     renderPrepPanel();
+    renderPlanPanel();
   }
 
   function renderPrepPanel(){
@@ -1374,6 +1447,120 @@
     el.appendChild(note); el.appendChild(ul);
   }
 
+  function weekPlanMatches(){
+    if(!weekPlan) return false;
+    var c = {};
+    weekPlan.days.forEach(function(day){
+      day.slots.forEach(function(s){ c[s.id] = (c[s.id]||0) + 1; });
+    });
+    var picked = Object.keys(state).filter(function(k){ return state[k] > 0; });
+    if(picked.length !== Object.keys(c).length) return false;
+    return picked.every(function(k){ return c[k] === state[k]; });
+  }
+
+  function mealKeyFor(id){
+    var key = null;
+    MEALS.forEach(function(m){ m.dishes.forEach(function(d){ if(d.id === id) key = m.key; }); });
+    return key;
+  }
+
+  function openDish(id){
+    var key = mealKeyFor(id);
+    if(!key) return;
+    selectTab(key);
+    document.getElementById('grocery').classList.remove('open');
+    var card = document.querySelector('#sections .card[data-id="' + id + '"]');
+    if(!card) return;
+    card.classList.add('expanded');
+    var tg = card.querySelector('.recipe-toggle');
+    if(tg) tg.setAttribute('aria-expanded', 'true');
+    card.scrollIntoView({ behavior:'smooth', block:'center' });
+    card.classList.add('flash');
+    setTimeout(function(){ card.classList.remove('flash'); }, 1400);
+  }
+
+  function planLi(dish, rightText, rightClass){
+    var li = document.createElement('li');
+    li.tabIndex = 0; li.setAttribute('role', 'button');
+    li.setAttribute('aria-label', 'Open recipe for ' + dish.name);
+    var left = document.createElement('span'); left.className = 'plan-dish';
+    left.textContent = dish.icon + ' ' + dish.name;
+    var right = document.createElement('span'); right.className = rightClass;
+    right.textContent = rightText;
+    li.appendChild(left); li.appendChild(right);
+    li.addEventListener('click', function(){ openDish(dish.id); });
+    li.addEventListener('keydown', function(e){
+      if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); openDish(dish.id); }
+    });
+    return li;
+  }
+
+  function renderPlanPanel(){
+    var el = document.getElementById('planPanel');
+    if(!el) return;
+    el.innerHTML = '';
+    var picked = Object.keys(state).filter(function(k){ return state[k] > 0 && findDish(k); });
+    if(!picked.length){
+      el.innerHTML = '<p class="empty">No meals planned yet. Generate a week in My Week, or set a stepper on any dish, and your plan shows up here.</p>';
+      return;
+    }
+    var note = document.createElement('p'); note.className = 'prep-note';
+    if(weekPlanMatches()){
+      note.textContent = 'Your 7-day plan. Tap any dish to open its recipe.';
+      el.appendChild(note);
+      weekPlan.days.forEach(function(day){
+        var block = document.createElement('div');
+        var h4 = document.createElement('h4'); h4.textContent = day.label;
+        var ul = document.createElement('ul');
+        day.slots.forEach(function(s){
+          var dish = findDish(s.id);
+          if(dish) ul.appendChild(planLi(dish, SLOT_LABELS[s.type] || s.type, 'qty'));
+        });
+        block.appendChild(h4); block.appendChild(ul);
+        el.appendChild(block);
+      });
+      return;
+    }
+    note.textContent = weekPlan
+      ? "You've changed some counts since generating your week, so this shows your current picks. Tap any dish to open its recipe."
+      : 'Everything you picked this week. Tap any dish to open its recipe.';
+    el.appendChild(note);
+    MEALS.forEach(function(m){
+      var dishes = m.dishes.filter(function(d){ return state[d.id] > 0; });
+      if(!dishes.length) return;
+      var block = document.createElement('div');
+      var h4 = document.createElement('h4'); h4.textContent = m.label;
+      var ul = document.createElement('ul');
+      dishes.forEach(function(d){ ul.appendChild(planLi(d, '\u00d7' + state[d.id], 'plan-times')); });
+      block.appendChild(h4); block.appendChild(ul);
+      el.appendChild(block);
+    });
+  }
+
+  function planTextLines(){
+    var lines = ['My meal plan'];
+    if(weekPlanMatches()){
+      weekPlan.days.forEach(function(day){
+        lines.push('', day.label + ':');
+        day.slots.forEach(function(s){
+          var d = findDish(s.id);
+          lines.push('- ' + (SLOT_LABELS[s.type] || s.type) + ': ' + (d ? d.name : 'Not set'));
+        });
+      });
+      return lines;
+    }
+    var anyDish = false;
+    MEALS.forEach(function(m){
+      var dishes = m.dishes.filter(function(d){ return state[d.id] > 0; });
+      if(!dishes.length) return;
+      anyDish = true;
+      lines.push('', m.label + ':');
+      dishes.forEach(function(d){ lines.push('- ' + d.name + ' x' + state[d.id]); });
+    });
+    if(!anyDish) lines.push('(no meals picked yet)');
+    return lines;
+  }
+
   function groceryText(){
     var dishes = allDishes();
     var totals = {};
@@ -1394,12 +1581,14 @@
       byCat[cat].push(t);
     });
     var order = [CAT.produce, CAT.pd, CAT.pantry, 'Other'];
-    var lines = ['Grocery list'];
+    var lines = ['Plan & Plate with AK', ''].concat(planTextLines());
+    lines.push('', '', 'Grocery list (' + servings + (servings === 1 ? ' person' : ' people') + ')');
     order.forEach(function(cat){
       if(!byCat[cat] || !byCat[cat].length) return;
       lines.push('', cat + ':');
       byCat[cat].sort(function(a,b){ return a.n.localeCompare(b.n); }).forEach(function(t){
-        lines.push('- ' + t.n + ' - ' + fmtAmount(t.a) + (t.u === 'count' ? '' : ' ' + t.u));
+        var got = checked[t.n + '|' + t.u] ? ' (got it)' : '';
+        lines.push('- ' + t.n + ' - ' + fmtAmount(t.a) + (t.u === 'count' ? '' : ' ' + t.u) + got);
       });
     });
     return lines.join('\n');
@@ -1442,23 +1631,19 @@
     document.getElementById('groceryBar').addEventListener('click', function(){
       groceryBox.classList.toggle('open');
     });
-    var glistTabList = document.getElementById('glistTabList');
-    var glistTabPrep = document.getElementById('glistTabPrep');
-    var glistEl = document.getElementById('glist');
-    var prepPanelEl = document.getElementById('prepPanel');
-    glistTabList.addEventListener('click', function(e){
-      e.stopPropagation();
-      glistTabList.classList.add('active');
-      glistTabPrep.classList.remove('active');
-      glistEl.style.display = '';
-      prepPanelEl.style.display = 'none';
-    });
-    glistTabPrep.addEventListener('click', function(e){
-      e.stopPropagation();
-      glistTabPrep.classList.add('active');
-      glistTabList.classList.remove('active');
-      glistEl.style.display = 'none';
-      prepPanelEl.style.display = '';
+    var panelTabs = [
+      { btn:'glistTabList', panel:'glist' },
+      { btn:'glistTabPlan', panel:'planPanel' },
+      { btn:'glistTabPrep', panel:'prepPanel' }
+    ];
+    panelTabs.forEach(function(pt){
+      document.getElementById(pt.btn).addEventListener('click', function(e){
+        e.stopPropagation();
+        panelTabs.forEach(function(o){
+          document.getElementById(o.btn).classList.toggle('active', o === pt);
+          document.getElementById(o.panel).style.display = (o === pt) ? '' : 'none';
+        });
+      });
     });
     var searchInputEl = document.getElementById('searchInput');
     var searchClearEl = document.getElementById('searchClear');
@@ -1495,6 +1680,7 @@
       e.stopPropagation();
       state = {};
       saveState();
+      resetChecked();
       customAmounts = {};
       saveCustom();
       weekPlan = null;
@@ -1509,6 +1695,7 @@
       e.stopPropagation();
       state = Object.assign({}, DEFAULTS);
       saveState();
+      resetChecked();
       servings = 2;
       saveServings();
       customAmounts = {};
